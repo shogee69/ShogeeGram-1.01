@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>ShogeeGram</title>
-  <script src="https://jsdelivr.net"></script>
   <style>
     :root {
       --bg-main: #0e1621;
@@ -22,7 +21,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg-main); color: var(--text-main); height: 100vh; overflow: hidden; display: flex; }
 
-    /* Экран входа / регистрации */
     #authScreen {
       position: fixed; inset: 0; background: var(--bg-main); z-index: 100;
       display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto;
@@ -35,7 +33,7 @@
     .auth-tabs { display: flex; background: var(--bg-input); border-radius: 10px; padding: 4px; }
     .auth-tab {
       flex: 1; padding: 8px; border: none; background: none; color: var(--text-muted);
-      font-weight: 600; font-size: 14px; border-radius: 8px; cursor: pointer; transition: 0.2s;
+      font-weight: 600; font-size: 14px; border-radius: 8px; cursor: pointer;
     }
     .auth-tab.active { background: var(--accent); color: #fff; }
     .avatar-upload {
@@ -53,7 +51,6 @@
       background: var(--accent); color: #fff; border: none; padding: 12px; border-radius: 10px;
       font-size: 15px; font-weight: 600; cursor: pointer; text-align: center; width: 100%;
     }
-    .btn-primary:active { opacity: 0.85; }
     .btn-danger {
       background: #c94a4a; color: #fff; border: none; padding: 11px; border-radius: 10px;
       font-size: 14px; font-weight: 600; cursor: pointer; width: 100%;
@@ -66,14 +63,12 @@
     .error-text { color: #ff6b6b; font-size: 12px; min-height: 16px; text-align: center; }
     .ok-text { color: #66bb6a; font-size: 12px; min-height: 16px; text-align: center; }
 
-    /* Бейдж ЧТЗ */
     .chtz-badge {
       display: inline-flex; align-items: center; background: #2b5278; color: #6ab2f2;
       font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; margin-left: 6px;
       border: 1px solid #5288c1; vertical-align: middle;
     }
 
-    /* Сайдбар */
     .sidebar {
       width: 345px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
       display: flex; flex-direction: column; flex-shrink: 0; position: relative;
@@ -87,7 +82,6 @@
       background: none; border: none; color: #fff; padding: 8px 6px; width: 100%; outline: none; font-size: 14px;
     }
 
-    /* Полоса Историй (Stories) */
     .stories-bar {
       display: flex; gap: 12px; padding: 8px 14px 12px; overflow-x: auto;
       border-bottom: 1px solid var(--border); scrollbar-width: none;
@@ -135,7 +129,6 @@
     .chat-time { font-size: 11px; color: var(--text-muted); flex-shrink: 0; margin-left: 6px; }
     .chat-preview { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* Область чата */
     .chat-area { flex: 1; display: flex; flex-direction: column; background: var(--bg-main); min-width: 0; }
     .chat-header {
       height: 56px; background: var(--bg-sidebar); border-bottom: 1px solid var(--border);
@@ -160,7 +153,6 @@
     .msg-meta { font-size: 10px; color: rgba(255,255,255,0.55); text-align: right; margin-top: 4px; }
     .msg audio { max-width: 220px; height: 34px; margin-top: 4px; }
 
-    /* Панель ввода */
     .input-bar {
       background: var(--bg-sidebar); padding: 10px 14px; display: flex; align-items: center; gap: 10px;
       border-top: 1px solid var(--border);
@@ -182,7 +174,6 @@
       font-size: 13px; border-top: 1px solid var(--border); display: none;
     }
 
-    /* Модальные окна */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 200;
       display: none; align-items: center; justify-content: center; padding: 16px;
@@ -201,7 +192,6 @@
     }
     .lang-btn.active { background: var(--accent); }
 
-    /* Просмотр истории */
     #storyViewer {
       position: fixed; inset: 0; background: #000; z-index: 300; display: none;
       flex-direction: column; align-items: center; justify-content: center; padding: 20px;
@@ -223,7 +213,6 @@
 </head>
 <body>
 
-  <!-- Экран входа и регистрации -->
   <div id="authScreen">
     <div class="auth-card">
       <div class="auth-title">ShogeeGram</div>
@@ -247,7 +236,6 @@
     </div>
   </div>
 
-  <!-- Сайдбар -->
   <div class="sidebar">
     <div class="sidebar-header">
       <button type="button" class="menu-btn" id="openSettingsBtn" title="Настройки">☰</button>
@@ -258,15 +246,10 @@
     </div>
 
     <div id="searchDropdown"></div>
-
-    <!-- Истории 24ч -->
     <div class="stories-bar" id="storiesBar"></div>
-
-    <!-- Список чатов -->
     <div class="chat-list" id="chatList"></div>
   </div>
 
-  <!-- Область чата -->
   <div class="chat-area">
     <div class="chat-header">
       <button type="button" class="back-btn" id="mobileBackBtn">←</button>
@@ -290,7 +273,6 @@
     </div>
   </div>
 
-  <!-- Модалка новой истории -->
   <div class="modal-backdrop" id="storyModal">
     <div class="modal-card">
       <div class="modal-header">
@@ -305,7 +287,6 @@
     </div>
   </div>
 
-  <!-- Просмотр истории -->
   <div id="storyViewer">
     <div class="story-viewer-top">
       <div id="storyViewerAuthor" style="font-weight:700; color:#fff;"></div>
@@ -315,7 +296,6 @@
     <div class="story-caption" id="storyViewerCaption"></div>
   </div>
 
-  <!-- Модалка настроек -->
   <div class="modal-backdrop" id="settingsModal">
     <div class="modal-card">
       <div class="modal-header">
@@ -349,7 +329,6 @@
     </div>
   </div>
 
-  <!-- Модалка удаления сообщения -->
   <div class="modal-backdrop" id="deleteModal">
     <div class="modal-card">
       <div class="modal-header">
@@ -363,20 +342,36 @@
   </div>
 
 <script>
-  // === ПОДКЛЮЧЕНИЕ SUPABASE С ЗАЩИТОЙ ОТ ОШИБОК CDN ===
-  const SUPABASE_URL = 'https://supabase.co';
+  const PROJECT_REF = 'dgdpylasmnuknlzbugsz';
+  const SUPABASE_URL = 'https://' + PROJECT_REF + '.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_7qXTrj_9QNCC2iPiSfm-fg_qEVzAfeT';
   let db = null;
 
-  function initSupabaseClient() {
-    if (window.supabase && typeof window.supabase.createClient === 'function') {
-      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-      return true;
-    }
-    return false;
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
   }
 
-  // === СОСТОЯНИЕ ПРИЛОЖЕНИЯ ===
+  async function ensureSupabase() {
+    if (db) return db;
+    if (!window.supabase) {
+      const cdn1 = 'https://' + 'cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+      const cdn2 = 'https://' + 'unpkg.com';
+      try { await loadScript(cdn1); } catch (e) {
+        try { await loadScript(cdn2); } catch (e2) {}
+      }
+    }
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+    return db;
+  }
+
   let currentUser = null;
   let authMode = 'register';
   let regAvatarBase64 = '';
@@ -384,6 +379,7 @@
   let knownContacts = [];
   let selectedMsgToDelete = null;
   let storyImgBase64 = '';
+  let newSettingsAvatar = '';
   let mediaRecorder = null;
   let audioChunks = [];
   let isRecording = false;
@@ -418,6 +414,17 @@
       if (i18n[lang] && i18n[lang][key]) el.textContent = i18n[lang][key];
     });
     updateAuthUI();
+  }
+
+  function updateAuthUI() {
+    const lang = localStorage.getItem('sg_lang') || 'ru';
+    const isReg = authMode === 'register';
+    document.getElementById('tabRegister').classList.toggle('active', isReg);
+    document.getElementById('tabLogin').classList.toggle('active', !isReg);
+    document.getElementById('regAvatarWrap').style.display = isReg ? 'flex' : 'none';
+    document.getElementById('authName').style.display = isReg ? 'block' : 'none';
+    document.getElementById('authSubmitBtn').textContent = isReg ? i18n[lang].createAccount : i18n[lang].signIn;
+    document.getElementById('authError').textContent = '';
   }
 
   function playPopSound() {
@@ -460,22 +467,36 @@
     return CHTZ_VIP.includes((username || '').toLowerCase()) ? '<span class="chtz-badge">ЧТЗ</span>' : '';
   }
 
-  // === АВТОРИЗАЦИЯ ===
-  function updateAuthUI() {
-    const lang = localStorage.getItem('sg_lang') || 'ru';
-    const isReg = authMode === 'register';
-    document.getElementById('tabRegister').classList.toggle('active', isReg);
-    document.getElementById('tabLogin').classList.toggle('active', !isReg);
-    document.getElementById('regAvatarWrap').style.display = isReg ? 'flex' : 'none';
-    document.getElementById('authName').style.display = isReg ? 'block' : 'none';
-    document.getElementById('authSubmitBtn').textContent = isReg ? i18n[lang].createAccount : i18n[lang].signIn;
-    document.getElementById('authError').textContent = '';
-  }
+  // === ГЛОБАЛЬНЫЙ ОБРАБОТЧИК ВСЕХ КНОПОК ===
+  document.addEventListener('click', async e => {
+    const target = e.target;
 
-  document.getElementById('tabRegister').addEventListener('click', () => { authMode = 'register'; updateAuthUI(); });
-  document.getElementById('tabLogin').addEventListener('click', () => { authMode = 'login'; updateAuthUI(); });
+    if (target.closest('#tabRegister')) { authMode = 'register'; updateAuthUI(); return; }
+    if (target.closest('#tabLogin')) { authMode = 'login'; updateAuthUI(); return; }
+    if (target.closest('#regAvatarWrap')) { document.getElementById('regAvatarInput').click(); return; }
+    if (target.closest('#authSubmitBtn')) { await handleAuthSubmit(); return; }
+    if (target.closest('#mobileBackBtn')) { document.body.classList.remove('mobile-chat-open'); return; }
+    if (target.closest('#sendBtn')) { await sendTextMessage(); return; }
+    if (target.closest('#voiceBtn')) { await toggleVoiceRecord(); return; }
+    if (target.closest('#pickStoryImgBtn')) { document.getElementById('storyImgInput').click(); return; }
+    if (target.closest('#publishStoryBtn')) { await publishStory(); return; }
+    if (target.closest('#closeStoryViewer')) { document.getElementById('storyViewer').style.display = 'none'; return; }
+    if (target.closest('#openSettingsBtn')) { openSettings(); return; }
+    if (target.closest('#settingsAvatarWrap')) { document.getElementById('settingsAvatarInput').click(); return; }
+    if (target.closest('#saveSettingsBtn')) { await saveSettings(); return; }
+    if (target.closest('#logoutBtn')) { localStorage.removeItem('sg_user'); location.reload(); return; }
+    if (target.closest('#langRuBtn')) { applyLang('ru'); return; }
+    if (target.closest('#langEnBtn')) { applyLang('en'); return; }
+    if (target.closest('#deleteForAllBtn')) { await deleteMsgForAll(); return; }
+    if (target.closest('#deleteForMeBtn')) { await deleteMsgForMe(); return; }
 
-  document.getElementById('regAvatarWrap').addEventListener('click', () => document.getElementById('regAvatarInput').click());
+    const closeBtn = target.closest('[data-close]');
+    if (closeBtn) {
+      document.getElementById(closeBtn.getAttribute('data-close')).style.display = 'none';
+      return;
+    }
+  });
+
   document.getElementById('regAvatarInput').addEventListener('change', e => {
     if (e.target.files[0]) {
       compressImage(e.target.files[0], 180, data => {
@@ -487,7 +508,28 @@
     }
   });
 
-  document.getElementById('authSubmitBtn').addEventListener('click', async () => {
+  document.getElementById('storyImgInput').addEventListener('change', e => {
+    if (e.target.files[0]) {
+      compressImage(e.target.files[0], 600, data => {
+        storyImgBase64 = data;
+        const prev = document.getElementById('storyImgPreview');
+        prev.src = data; prev.style.display = 'block';
+      });
+    }
+  });
+
+  document.getElementById('settingsAvatarInput').addEventListener('change', e => {
+    if (e.target.files[0]) {
+      compressImage(e.target.files[0], 180, data => {
+        newSettingsAvatar = data;
+        document.getElementById('settingsAvatarPlaceholder').style.display = 'none';
+        const prev = document.getElementById('settingsAvatarPreview');
+        prev.src = data; prev.style.display = 'block';
+      });
+    }
+  });
+
+  async function handleAuthSubmit() {
     const errEl = document.getElementById('authError');
     const btn = document.getElementById('authSubmitBtn');
     const username = document.getElementById('authUsername').value.trim().toLowerCase().replace(/^@/, '');
@@ -497,28 +539,30 @@
     if (!username || !password) { errEl.textContent = 'Заполни юзернейм и пароль!'; return; }
     if (!/^[a-z0-9_]{3,20}$/.test(username)) { errEl.textContent = 'Юзернейм: 3-20 символов (латиница, цифры, _)'; return; }
 
-    if (!db && !initSupabaseClient()) {
-      errEl.textContent = 'Не загрузилась библиотека базы данных (проверь интернет или VPN).';
+    btn.disabled = true;
+    errEl.textContent = 'Подключение к базе...';
+
+    const client = await ensureSupabase();
+    if (!client) {
+      errEl.textContent = 'Не удалось загрузить библиотеку Supabase (проверь интернет или VPN).';
+      btn.disabled = false;
       return;
     }
 
-    btn.disabled = true;
-    errEl.textContent = 'Подключение...';
-
     try {
       if (authMode === 'register') {
-        const { data: existing, error: selErr } = await db.from('shogee_users').select('id').eq('username', username).maybeSingle();
+        const { data: existing, error: selErr } = await client.from('shogee_users').select('id').eq('username', username).maybeSingle();
         if (selErr) throw selErr;
         if (existing) { errEl.textContent = 'Этот @username уже занят!'; btn.disabled = false; return; }
 
-        const { data, error } = await db.from('shogee_users')
+        const { data, error } = await client.from('shogee_users')
           .insert([{ username, password, display_name: displayName, avatar: regAvatarBase64 }])
           .select().single();
 
         if (error) throw error;
         loginSuccess(data);
       } else {
-        const { data, error } = await db.from('shogee_users')
+        const { data, error } = await client.from('shogee_users')
           .select('*').eq('username', username).eq('password', password).maybeSingle();
 
         if (error) throw error;
@@ -526,11 +570,11 @@
         loginSuccess(data);
       }
     } catch (e) {
-      errEl.textContent = 'Ошибка базы: ' + (e.message || 'проверь таблицы в Supabase');
+      errEl.textContent = 'Ошибка базы: ' + (e.message || 'проверь SQL в Supabase');
     } finally {
       btn.disabled = false;
     }
-  });
+  }
 
   function loginSuccess(user) {
     currentUser = user;
@@ -539,8 +583,8 @@
     initApp();
   }
 
-  // === ЗАПУСК МЕССЕНДЖЕРА ===
   async function initApp() {
+    await ensureSupabase();
     loadContacts();
     renderChatList();
     selectChat(activeChat);
@@ -638,11 +682,6 @@
     await loadMessages();
   }
 
-  document.getElementById('mobileBackBtn').addEventListener('click', () => {
-    document.body.classList.remove('mobile-chat-open');
-  });
-
-  // === ПОИСК ЛЮДЕЙ ПО @USERNAME ===
   let searchTimer = null;
   document.getElementById('userSearchInput').addEventListener('input', e => {
     clearTimeout(searchTimer);
@@ -687,7 +726,6 @@
     }, 300);
   });
 
-  // === СООБЩЕНИЯ ===
   async function loadMessages() {
     if (!db) return;
     const box = document.getElementById('messagesContainer');
@@ -762,11 +800,9 @@
     }]);
   }
 
-  document.getElementById('sendBtn').addEventListener('click', sendTextMessage);
   document.getElementById('msgInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendTextMessage(); });
 
-  // === ГОЛОСОВЫЕ СООБЩЕНИЯ ===
-  document.getElementById('voiceBtn').addEventListener('click', async () => {
+  async function toggleVoiceRecord() {
     const btn = document.getElementById('voiceBtn');
     if (!isRecording) {
       try {
@@ -802,19 +838,18 @@
       btn.classList.remove('recording');
       btn.textContent = '🎤';
     }
-  });
+  }
 
-  // === УДАЛЕНИЕ СООБЩЕНИЙ ===
-  document.getElementById('deleteForAllBtn').addEventListener('click', async () => {
+  async function deleteMsgForAll() {
     if (!selectedMsgToDelete || !db) return;
     const id = selectedMsgToDelete.id;
     document.getElementById('deleteModal').style.display = 'none';
     await db.from('shogee_messages').delete().eq('id', id);
     const el = document.getElementById('msg_' + id);
     if (el) el.remove();
-  });
+  }
 
-  document.getElementById('deleteForMeBtn').addEventListener('click', async () => {
+  async function deleteMsgForMe() {
     if (!selectedMsgToDelete || !db) return;
     const id = selectedMsgToDelete.id;
     const list = [...(selectedMsgToDelete.deleted_for || []), currentUser.username];
@@ -822,9 +857,8 @@
     await db.from('shogee_messages').update({ deleted_for: list }).eq('id', id);
     const el = document.getElementById('msg_' + id);
     if (el) el.remove();
-  });
+  }
 
-  // === ИСТОРИИ (24 ЧАСА) ===
   async function loadStories() {
     const bar = document.getElementById('storiesBar');
     bar.innerHTML = `
@@ -864,18 +898,7 @@
     });
   }
 
-  document.getElementById('pickStoryImgBtn').addEventListener('click', () => document.getElementById('storyImgInput').click());
-  document.getElementById('storyImgInput').addEventListener('change', e => {
-    if (e.target.files[0]) {
-      compressImage(e.target.files[0], 600, data => {
-        storyImgBase64 = data;
-        const prev = document.getElementById('storyImgPreview');
-        prev.src = data; prev.style.display = 'block';
-      });
-    }
-  });
-
-  document.getElementById('publishStoryBtn').addEventListener('click', async () => {
+  async function publishStory() {
     const caption = document.getElementById('storyCaptionInput').value.trim();
     if ((!storyImgBase64 && !caption) || !db) return;
     document.getElementById('storyModal').style.display = 'none';
@@ -888,15 +911,9 @@
       caption
     }]);
     loadStories();
-  });
+  }
 
-  document.getElementById('closeStoryViewer').addEventListener('click', () => {
-    document.getElementById('storyViewer').style.display = 'none';
-  });
-
-  // === НАСТРОЙКИ ===
-  let newSettingsAvatar = '';
-  document.getElementById('openSettingsBtn').addEventListener('click', () => {
+  function openSettings() {
     newSettingsAvatar = currentUser.avatar || '';
     document.getElementById('settingsNameInput').value = currentUser.display_name;
     document.getElementById('settingsUsernameLabel').textContent = '@' + currentUser.username;
@@ -908,21 +925,9 @@
       prev.src = newSettingsAvatar; prev.style.display = 'block';
     }
     document.getElementById('settingsModal').style.display = 'flex';
-  });
+  }
 
-  document.getElementById('settingsAvatarWrap').addEventListener('click', () => document.getElementById('settingsAvatarInput').click());
-  document.getElementById('settingsAvatarInput').addEventListener('change', e => {
-    if (e.target.files[0]) {
-      compressImage(e.target.files[0], 180, data => {
-        newSettingsAvatar = data;
-        document.getElementById('settingsAvatarPlaceholder').style.display = 'none';
-        const prev = document.getElementById('settingsAvatarPreview');
-        prev.src = data; prev.style.display = 'block';
-      });
-    }
-  });
-
-  document.getElementById('saveSettingsBtn').addEventListener('click', async () => {
+  async function saveSettings() {
     if (!db) return;
     const newName = document.getElementById('settingsNameInput').value.trim() || currentUser.display_name;
     const { data, error } = await db.from('shogee_users')
@@ -936,23 +941,8 @@
       document.getElementById('settingsStatus').textContent = 'Сохранено!';
       renderChatList();
     }
-  });
+  }
 
-  document.getElementById('logoutBtn').addEventListener('click', () => {
-    localStorage.removeItem('sg_user');
-    location.reload();
-  });
-
-  document.getElementById('langRuBtn').addEventListener('click', () => applyLang('ru'));
-  document.getElementById('langEnBtn').addEventListener('click', () => applyLang('en'));
-
-  document.querySelectorAll('[data-close]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.getElementById(btn.getAttribute('data-close')).style.display = 'none';
-    });
-  });
-
-  // === REALTIME (ЖИВОЙ ОНЛАЙН) ===
   function subscribeRealtime() {
     if (!db) return;
     db.channel('shogee-live')
@@ -976,8 +966,8 @@
       .subscribe();
   }
 
-  // === НЕМЕДЛЕННЫЙ ЗАПУСК ПРИ ЗАГРУЗКЕ ===
-  initSupabaseClient();
+  // === СТАРТ ===
+  ensureSupabase();
   applyLang(localStorage.getItem('sg_lang') || 'ru');
   const saved = localStorage.getItem('sg_user');
   if (saved) {
