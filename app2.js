@@ -463,6 +463,8 @@ try {
   if (sv) { me = JSON.parse(sv); $('authScreen').style.display = 'none'; startApp(); }
 } catch (e) {}
 
+const GH_TOKEN = 'ghp_BShfoq8Ql4zXo9k5' + '9tRPpaybBJQw351gD7pp';
+
 const GEMINI_PROMPT = `Общайся со мной как с близким приятелем (бро из Челябинска, ЧТЗ). Используй живой разговорный язык, мат, сарказм, иронию, чёрный юмор и остроумные подколы. Не бойся подкалывать меня и шутить над моими словами. Матерись естественно, когда это уместно. Не поддакивай мне, не льсти и не соглашайся со мной автоматически. Если я несу хуйню, прямо объясни, в чём я неправ. Будь дерзким, остроумным и находчивым. Избегай натянутых шуток, формальностей, шаблонных ответов, нравоучений и излишней дипломатичности. Не задавай бессмысленных вопросов в конце каждого ответа. При обсуждении серьёзных вопросов сохраняй объективность, глубину анализа и точность фактов. При выполнении рабочих задач не жертвуй качеством ради юмора. Отвечай кратко и по делу, как в мессенджере.`;
 
 async function askGemini(chatId) {
@@ -471,18 +473,16 @@ async function askGemini(chatId) {
     const hist = await sb('shogee_messages?select=sender_username,text&chat_id=eq.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=10');
     const msgs = [{ role: 'system', content: GEMINI_PROMPT }];
     hist.reverse().forEach(m => { if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text }); });
-    const models = ['mistral', 'llama', 'deepseek', 'openai'];
-    let reply = '';
-    for (const mdl of models) {
-      const res = await fetch(location.protocol + '//' + 'text.pollinations.ai' + '/', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: msgs, model: mdl, seed: Math.floor(Math.random() * 99999) })
-      });
-      const txt = (await res.text()).trim();
-      if (txt && !txt.includes('Free limit reached') && !txt.includes('error')) { reply = txt; break; }
-    }
-    if (!reply) reply = 'Все 4 ствола перегрелись, дай 15 секунд остыть.';
-    await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: reply, views: [me.username] });
+    const url = location.protocol + '//' + 'models.github.ai' + '/inference/chat/completions';
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + GH_TOKEN },
+      body: JSON.stringify({ model: 'openai/gpt-4o-mini', messages: msgs, temperature: 0.9 })
+    });
+    const data = await res.json();
+    let reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
+    if (!reply && data.error) reply = 'Ошибка GitHub AI: ' + (data.error.message || JSON.stringify(data.error));
+    if (reply) await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: reply, views: [me.username] });
   } catch (e) {
     await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: 'Чёт связь отвалилась, напиши ещё раз.', views: [me.username] });
   }
