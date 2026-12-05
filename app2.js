@@ -483,8 +483,8 @@ async function askGemini(chatId) {
     let reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
     if (!reply && data.error) reply = 'Ошибка GitHub AI: ' + (data.error.message || JSON.stringify(data.error));
     if (reply) await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: reply, views: [me.username] });
-  } catch (e) {
-    await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: 'Чёт связь отвалилась, напиши ещё раз.', views: [me.username] });
+   } catch (e) {
+    await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: 'Ошибка: ' + e.message, views: [me.username] });
   }
   if (actChat.id === chatId) $('actStat').textContent = 'в сети';
   await loadMsgs(true); await refreshSidebar();
