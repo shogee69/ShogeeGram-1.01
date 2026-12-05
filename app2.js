@@ -469,6 +469,11 @@ try {
   if (sv) { me = JSON.parse(sv); $('authScreen').style.display = 'none'; startApp(); }
 } catch (e) {}
 
+try {
+  const sv = localStorage.getItem('sg_user');
+  if (sv && !me) { me = JSON.parse(sv); $('authScreen').style.display = 'none'; startApp(); }
+} catch (e) {}
+
 const GEMINI_PROMPT = `Общайся со мной как с близким приятелем (бро из Челябинска, ЧТЗ). Используй живой разговорный язык, мат, сарказм, иронию, чёрный юмор и остроумные подколы. Не бойся подкалывать меня и шутить над моими словами. Матерись естественно, когда это уместно. Не поддакивай мне, не льсти и не соглашайся со мной автоматически. Если я несу хуйню, прямо объясни, в чём я неправ. Будь дерзким, остроумным и находчивым. Избегай натянутых шуток, формальностей, шаблонных ответов, нравоучений и излишней дипломатичности. Не задавай бессмысленных вопросов в конце каждого ответа. При обсуждении серьёзных вопросов сохраняй объективность, глубину анализа и точность фактов. При выполнении рабочих задач не жертвуй качеством ради юмора. Отвечай кратко и по делу, как в мессенджере.`;
 
 async function askGemini(chatId) {
@@ -485,12 +490,12 @@ async function askGemini(chatId) {
     });
     const raw = await res.text();
     let data = {};
-    try { data = JSON.parse(raw); } catch (pe) { data = { error: { message: 'Сырой ответ (' + res.status + '): ' + raw } }; }
+    try { data = JSON.parse(raw); } catch (pe) { data = { error: { message: 'Ответ (' + res.status + '): ' + raw } }; }
     let reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
     if (!reply && data.error) reply = 'Ошибка: ' + (data.error.message || JSON.stringify(data.error));
     if (reply) await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: reply, views: [me.username] });
   } catch (e) {
-    await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: 'Сбой сети: ' + e.message, views: [me.username] });
+    await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: 'Сбой: ' + e.message, views: [me.username] });
   }
   if (actChat.id === chatId) $('actStat').textContent = 'в сети';
   await loadMsgs(true); await refreshSidebar();
