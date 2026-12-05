@@ -22,7 +22,8 @@ body{background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:f
 .btn-sec{background:var(--in);color:#fff;border:none;padding:10px;border-radius:10px;font-size:14px;cursor:pointer;width:100%}
 .err{color:#ff6b6b;font-size:12px;min-height:15px;text-align:center}
 .ok{color:#66bb6a;font-size:12px;min-height:15px;text-align:center}
-.badge{display:inline-flex;align-items:center;background:#2b5278;color:#6ab2f2;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;margin-left:5px;border:1px solid #5288c1}
+.badge{display:inline-flex;align-items:center;background:#2b5278;color:#6ab2f2;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;margin-left:5px;border:1px solid #5288c1;text-transform:uppercase}
+.badge-cr{display:inline-flex;align-items:center;background:rgba(201,74,74,.25);color:#ff6b6b;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;margin-left:5px;border:1px solid #ff5252;text-transform:uppercase}
 .sidebar{width:340px;background:var(--sb);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0}
 .sb-head{padding:10px 12px;display:flex;align-items:center;gap:8px}
 .menu-btn{background:none;border:none;color:var(--mt);font-size:22px;cursor:pointer;padding:4px}
@@ -50,11 +51,18 @@ body{background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:f
 .c-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
 .c-name{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center}
 .c-prev{font-size:13px;color:var(--mt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unread-dot{background:var(--bl);color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:6px;flex-shrink:0}
 .chat-area{flex:1;display:flex;flex-direction:column;background:var(--bg);min-width:0;position:relative}
-.c-head{height:56px;background:var(--sb);border-bottom:1px solid var(--bd);padding:0 16px;display:flex;align-items:center;gap:12px}
+.c-head{height:56px;background:var(--sb);border-bottom:1px solid var(--bd);padding:0 12px 0 16px;display:flex;align-items:center;gap:12px;position:relative}
 .back-btn{display:none;background:none;border:none;color:#fff;font-size:22px;cursor:pointer}
 .h-title{font-weight:600;font-size:16px;display:flex;align-items:center}
 .h-stat{font-size:12px;color:var(--mt)}
+.dots-btn{background:none;border:none;color:var(--mt);font-size:22px;cursor:pointer;padding:6px 10px;border-radius:50%}
+.dots-btn:hover{background:var(--hv);color:#fff}
+#headMenu{display:none;position:absolute;top:52px;right:12px;background:#1d2a38;border:1px solid var(--bd);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.6);z-index:60;min-width:200px;overflow:hidden}
+.hm-item{padding:11px 14px;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:8px;color:#fff}
+.hm-item:hover{background:var(--hv)}
+.hm-item.red{color:#ff6b6b}
 .msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
 .msg{max-width:78%;padding:8px 12px;border-radius:14px;font-size:15px;line-height:1.4;word-wrap:break-word;cursor:pointer}
 .msg.in{background:var(--mi);align-self:flex-start;border-bottom-left-radius:4px}
@@ -88,11 +96,12 @@ body{background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:f
 .e-item{font-size:22px;cursor:pointer;padding:2px 4px}
 .ro-ban{background:var(--sb);padding:14px;text-align:center;color:var(--mt);font-size:13px;border-top:1px solid var(--bd);display:none}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;display:none;align-items:center;justify-content:center;padding:16px}
-.m-card{background:var(--sb);width:100%;max-width:350px;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:11px}
+.m-card{background:var(--sb);width:100%;max-width:350px;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:11px;max-height:85vh;overflow-y:auto}
 .m-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:16px}
 .x-btn{background:none;border:none;color:var(--mt);font-size:20px;cursor:pointer}
 .q-bar{display:flex;justify-content:space-around;background:var(--in);padding:9px;border-radius:14px}
 .q-btn{font-size:28px;background:none;border:none;cursor:pointer}
+.adm-row{display:flex;justify-content:space-between;align-items:center;background:var(--in);padding:8px 10px;border-radius:8px;font-size:13px}
 #viewer{position:fixed;inset:0;background:#000;z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;padding:20px}
 #viewer img{max-width:100%;max-height:80vh;border-radius:12px;object-fit:contain}
 @media(max-width:720px){.sidebar{width:100%}.chat-area{display:none;width:100%}body.m-open .sidebar{display:none}body.m-open .chat-area{display:flex}.back-btn{display:block}}
@@ -134,6 +143,8 @@ body{background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:f
       <div class="h-title" id="actTitle">ShogeeGram</div>
       <div class="h-stat" id="actStat">В сети</div>
     </div>
+    <button type="button" class="dots-btn" id="dotsBtn" title="Меню">⋮</button>
+    <div id="headMenu"></div>
   </div>
   <div class="msgs" id="msgBox"></div>
   <div id="replyBar">
@@ -162,7 +173,7 @@ body{background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:f
       <svg id="sndSvg" style="display:none;color:#5288c1" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
     </button>
   </div>
-  <div class="ro-ban" id="roBan">Только владелец канала (@gbr69) может публиковать посты</div>
+  <div class="ro-ban" id="roBan">Только владелец (@gbr69) и админы канала могут публиковать посты</div>
 </div>
 
 <div class="modal" id="stModal"><div class="m-card">
@@ -194,6 +205,21 @@ body{background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:f
   <button type="button" class="btn-red" id="logOut">Выйти из аккаунта</button>
 </div></div>
 
+<div class="modal" id="chSetModal"><div class="m-card">
+  <div class="m-head"><span>Настройки канала</span><button type="button" class="x-btn" data-x="chSetModal">✕</button></div>
+  <div class="av-up" id="chAvWrap"><span id="chAvPh">📢</span><img id="chAvPrev" style="display:none"/></div>
+  <input type="file" id="chAvInp" accept="image/*" style="display:none"/>
+  <input type="text" id="chTitleInp" class="inp" placeholder="Название канала"/>
+  <div style="font-size:13px;color:var(--mt);margin-top:4px">Добавить администратора:</div>
+  <div style="display:flex;gap:6px">
+    <input type="text" id="newAdmInp" class="inp" placeholder="@username"/>
+    <button type="button" class="btn" id="addAdmBtn" style="width:auto;padding:0 14px">+</button>
+  </div>
+  <div id="admList" style="display:flex;flex-direction:column;gap:6px"></div>
+  <div id="chStat" class="ok"></div>
+  <button type="button" class="btn" id="saveChBtn">Сохранить канал</button>
+</div></div>
+
 <div class="modal" id="actModal"><div class="m-card">
   <div class="m-head"><span>Действие</span><button type="button" class="x-btn" data-x="actModal">✕</button></div>
   <div class="q-bar">
@@ -206,7 +232,622 @@ body{background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:f
   <button type="button" class="btn-sec" id="delMe">Удалить только у меня</button>
   <button type="button" class="btn-sec" data-x="actModal">Отмена</button>
 </div></div>
-  <script src="app1.js"></script>
+
+<script src="app1.js"></script>
 <script src="app2.js"></script>
 </body>
 </html>
+const API = location.protocol + '//' + 'dgdpylasmnuknlzbugsz' + '.supabase.co/rest/v1/';
+const KEY = 'sb_publishable_7qXTrj_9QNCC2iPiSfm-fg_qEVzAfeT';
+const HDR = { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
+
+async function sb(path, method, body) {
+  const opt = { method: method || 'GET', headers: HDR };
+  if (body) opt.body = JSON.stringify(body);
+  const res = await fetch(API + path, opt);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || ('HTTP ' + res.status));
+  }
+  const txt = await res.text();
+  return txt ? JSON.parse(txt) : [];
+}
+
+let me = null, aMode = 'reg', regAv = '', setAv = '', stImg = '', chAvTmp = '', selMsg = null, repTo = null;
+let rec = null, chunks = [], isRec = false, actAud = null, pollTimer = null;
+let chInfo = { id: 'channel_gbr69', title: 'ShogeeGram', avatar: '', admins: [] };
+let actChat = { id: 'channel_gbr69', type: 'channel', title: 'ShogeeGram', username: 'gbr69', avatar: '' };
+const CHTZ_VIP = ['solomon_74', 'solomon74', 'shogee', 'shogee69'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function bdg(u) {
+  const low = (u || '').toLowerCase();
+  if (low === 'gbr69') return '<span class="badge-cr">CREATOR</span>';
+  if (CHTZ_VIP.includes(low)) return '<span class="badge">ЧТЗ</span>';
+  return '';
+}
+
+function compImg(file, max, cb) {
+  const r = new FileReader();
+  r.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      let w = img.width, h = img.height;
+      if (w > h && w > max) { h *= max / w; w = max; }
+      else if (h > max) { w *= max / h; h = max; }
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      cb(c.toDataURL('image/jpeg', 0.72));
+    };
+    img.src = e.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+function syncBtn() {
+  const has = $('msgInp').value.trim().length > 0;
+  $('micSvg').style.display = has ? 'none' : 'block';
+  $('sndSvg').style.display = has ? 'block' : 'none';
+}
+
+$('msgInp').oninput = syncBtn;
+$('msgInp').onkeydown = e => { if (e.key === 'Enter') sendTxt(); };
+
+document.addEventListener('click', async e => {
+  const t = e.target;
+  if (!t.closest('#dotsBtn') && !t.closest('#headMenu')) $('headMenu').style.display = 'none';
+  if (t.closest('#tabReg')) {
+    aMode = 'reg'; $('tabReg').classList.add('active'); $('tabLog').classList.remove('active');
+    $('regAvWrap').style.display = 'flex'; $('aName').style.display = 'block';
+    $('aSub').textContent = 'Создать аккаунт'; $('aErr').textContent = ''; return;
+  }
+  if (t.closest('#tabLog')) {
+    aMode = 'log'; $('tabLog').classList.add('active'); $('tabReg').classList.remove('active');
+    $('regAvWrap').style.display = 'none'; $('aName').style.display = 'none';
+    $('aSub').textContent = 'Войти'; $('aErr').textContent = ''; return;
+  }
+  if (t.closest('#regAvWrap')) { $('regAvInp').click(); return; }
+  if (t.closest('#aSub')) { await doAuth(); return; }
+  if (t.closest('#mobBack')) { document.body.classList.remove('m-open'); return; }
+  if (t.closest('#dotsBtn')) { toggleHeadMenu(); return; }
+  if (t.closest('#attBtn')) { $('medInp').click(); return; }
+  if (t.closest('#emoBtn')) { $('emojiPop').style.display = $('emojiPop').style.display === 'flex' ? 'none' : 'flex'; return; }
+  if (t.closest('.e-item')) { $('msgInp').value += t.textContent; $('msgInp').focus(); syncBtn(); $('emojiPop').style.display = 'none'; return; }
+  if (t.closest('#vsBtn')) { if ($('msgInp').value.trim()) await sendTxt(); else await toggleRec(); return; }
+  if (t.closest('#canRep')) { repTo = null; $('replyBar').style.display = 'none'; return; }
+  const rb = t.closest('.q-btn');
+  if (rb && selMsg) { $('actModal').style.display = 'none'; await togReact(selMsg.id, rb.getAttribute('data-r')); return; }
+  if (t.closest('#repBtn') && selMsg) {
+    $('actModal').style.display = 'none';
+    repTo = { id: selMsg.id, sender_name: selMsg.sender_name, text: selMsg.text || (selMsg.audio_data ? '🎤 Голосовое' : '📎 Медиа') };
+    $('repAuth').textContent = 'Ответ ' + repTo.sender_name;
+    $('repTxt').textContent = repTo.text;
+    $('replyBar').style.display = 'flex';
+    $('msgInp').focus(); return;
+  }
+  if (t.closest('#stPick')) { $('stInp').click(); return; }
+  if (t.closest('#stPub')) { await pubStory(); return; }
+  if (t.closest('#vClose')) { $('viewer').style.display = 'none'; return; }
+  if (t.closest('#openSet')) { openSet(); return; }
+  if (t.closest('#setAvWrap')) { $('setAvInp').click(); return; }
+  if (t.closest('#setSave')) { await saveSet(); return; }
+  if (t.closest('#logOut')) { localStorage.removeItem('sg_user'); location.reload(); return; }
+  if (t.closest('#chAvWrap')) { $('chAvInp').click(); return; }
+  if (t.closest('#addAdmBtn')) { await addChannelAdmin(); return; }
+  if (t.closest('#saveChBtn')) { await saveChannelSettings(); return; }
+  if (t.closest('#delAll')) { await delMsg(true); return; }
+  if (t.closest('#delMe')) { await delMsg(false); return; }
+  const xb = t.closest('[data-x]');
+  if (xb) { $(xb.getAttribute('data-x')).style.display = 'none'; return; }
+});
+
+$('regAvInp').onchange = e => { if (e.target.files[0]) compImg(e.target.files[0], 180, d => { regAv = d; $('regAvPh').style.display = 'none'; $('regAvPrev').src = d; $('regAvPrev').style.display = 'block'; }); };
+$('stInp').onchange = e => { if (e.target.files[0]) compImg(e.target.files[0], 600, d => { stImg = d; $('stPrev').src = d; $('stPrev').style.display = 'block'; }); };
+$('setAvInp').onchange = e => { if (e.target.files[0]) compImg(e.target.files[0], 180, d => { setAv = d; $('setAvPh').style.display = 'none'; $('setAvPrev').src = d; $('setAvPrev').style.display = 'block'; }); };
+$('chAvInp').onchange = e => { if (e.target.files[0]) compImg(e.target.files[0], 180, d => { chAvTmp = d; $('chAvPh').style.display = 'none'; $('chAvPrev').src = d; $('chAvPrev').style.display = 'block'; }); };
+
+$('medInp').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; e.target.value = '';
+  const rp = repTo ? { ...repTo } : null; repTo = null; $('replyBar').style.display = 'none';
+  if (f.type.startsWith('image/')) {
+    compImg(f, 720, async b => {
+      await sb('shogee_messages', 'POST', { chat_id: actChat.id, sender_username: me.username, sender_name: me.display_name, media_data: b, media_type: 'image', reply_to: rp, views: [me.username] });
+      await loadMsgs(true);
+    });
+  } else if (f.type.startsWith('video/')) {
+    if (f.size > 4.5 * 1024 * 1024) { alert('Видео до 4.5 МБ'); return; }
+    const r = new FileReader();
+    r.onloadend = async () => {
+      await sb('shogee_messages', 'POST', { chat_id: actChat.id, sender_username: me.username, sender_name: me.display_name, media_data: r.result, media_type: 'video', reply_to: rp, views: [me.username] });
+      await loadMsgs(true);
+    };
+    r.readAsDataURL(f);
+  }
+};
+
+async function doAuth() {
+  const u = $('aUser').value.trim().toLowerCase().replace(/^@/, ''), p = $('aPass').value.trim(), n = $('aName').value.trim() || u;
+  if (!u || !p) { $('aErr').textContent = 'Заполни юзернейм и пароль!'; return; }
+  if (!/^[a-z0-9_]{3,20}$/.test(u)) { $('aErr').textContent = 'Юзернейм: 3-20 латинских букв/цифр'; return; }
+  $('aSub').disabled = true; $('aErr').textContent = 'Подключение...';
+  try {
+    if (aMode === 'reg') {
+      const ex = await sb('shogee_users?select=id&username=eq.' + encodeURIComponent(u));
+      if (ex.length) { $('aErr').textContent = 'Этот @username уже занят!'; return; }
+      const res = await sb('shogee_users', 'POST', { username: u, password: p, display_name: n, avatar: regAv, friends: [], last_seen: new Date().toISOString() });
+      onLogin(res[0]);
+    } else {
+      const res = await sb('shogee_users?select=*&username=eq.' + encodeURIComponent(u) + '&password=eq.' + encodeURIComponent(p));
+      if (!res.length) { $('aErr').textContent = 'Неверный логин или пароль!'; return; }
+      onLogin(res[0]);
+    }
+  } catch (e) { $('aErr').textContent = 'Ошибка: ' + e.message; } finally { $('aSub').disabled = false; }
+}
+
+function onLogin(u) { me = u; localStorage.setItem('sg_user', JSON.stringify(u)); $('authScreen').style.display = 'none'; startApp(); }
+const pmId = (a, b) => 'pm_' + [a.toLowerCase(), b.toLowerCase()].sort().join('__');
+let hiddenChats = [];
+
+async function pingOnline() {
+  if (!me) return;
+  try { await sb('shogee_users?username=eq.' + encodeURIComponent(me.username), 'PATCH', { last_seen: new Date().toISOString() }); } catch (e) {}
+}
+
+async function syncMeAndChannel() {
+  try {
+    const uRes = await sb('shogee_users?select=*&username=eq.' + encodeURIComponent(me.username));
+    if (uRes.length) { me = uRes[0]; localStorage.setItem('sg_user', JSON.stringify(me)); }
+    const cRes = await sb('shogee_channel?select=*&id=eq.channel_gbr69');
+    if (cRes.length) chInfo = cRes[0];
+  } catch (e) {}
+}
+
+async function startApp() {
+  try { hiddenChats = JSON.parse(localStorage.getItem('sg_hid_' + me.username) || '[]'); } catch (e) { hiddenChats = []; }
+  await syncMeAndChannel();
+  await pingOnline();
+  await refreshSidebar();
+  await selChat(actChat);
+  await loadStories();
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    await pingOnline();
+    await syncMeAndChannel();
+    await refreshSidebar();
+    await loadMsgs(false);
+    await updateActiveStatus();
+  }, 4000);
+}
+
+async function refreshSidebar() {
+  try {
+    const allMsgs = await sb('shogee_messages?select=id,chat_id,sender_username,sender_name,text,audio_data,media_type,views,created_at&order=created_at.desc&limit=300');
+    const chatMap = new Map();
+    const myLow = me.username.toLowerCase();
+
+    for (const m of allMsgs) {
+      if (!m.chat_id.startsWith('pm_')) continue;
+      const parts = m.chat_id.slice(3).split('__');
+      if (!parts.includes(myLow)) continue;
+      const peer = parts[0] === myLow ? parts[1] : parts[0];
+      if (!peer || peer === myLow) continue;
+      if (hiddenChats.includes(m.chat_id)) {
+        const lastHideTime = Number(localStorage.getItem('sg_ht_' + me.username + '_' + m.chat_id) || 0);
+        if (new Date(m.created_at).getTime() <= lastHideTime) continue;
+        hiddenChats = hiddenChats.filter(x => x !== m.chat_id);
+        localStorage.setItem('sg_hid_' + me.username, JSON.stringify(hiddenChats));
+      }
+      if (!chatMap.has(peer)) {
+        const prev = m.text || (m.audio_data ? '🎤 Голосовое' : (m.media_type === 'video' ? '🎬 Видео' : '🖼 Фото'));
+        chatMap.set(peer, { peer, chatId: m.chat_id, lastText: prev, unread: 0 });
+      }
+      const v = Array.isArray(m.views) ? m.views : [];
+      if (m.sender_username !== me.username && !v.includes(me.username)) {
+        chatMap.get(peer).unread++;
+      }
+    }
+
+    const peers = Array.from(chatMap.keys());
+    let usersMap = {};
+    if (peers.length) {
+      const uList = await sb('shogee_users?select=username,display_name,avatar,last_seen&username=in.(' + peers.map(encodeURIComponent).join(',') + ')');
+      uList.forEach(u => { usersMap[u.username.toLowerCase()] = u; });
+    }
+
+    const l = $('chatList');
+    l.innerHTML = '';
+
+    const addRow = (id, type, title, uname, av, prev, isCh, unread) => {
+      const d = document.createElement('div');
+      d.className = 'chat-item' + (actChat.id === id ? ' active' : '');
+      const avH = isCh ? (av ? '<img src="' + av + '"/>' : '📢') : (av ? '<img src="' + av + '"/>' : (title === 'Избранное' ? '🔖' : (title[0] || '?').toUpperCase()));
+      const badgeUnr = unread > 0 ? '<span class="unread-dot">' + unread + '</span>' : '';
+      d.innerHTML = '<div class="av' + (isCh ? ' ch' : '') + '"' + (title === 'Избранное' ? ' style="background:#4fa3f7"' : '') + '>' + avH + '</div>' +
+        '<div class="c-info"><div class="c-top"><div class="c-name">' + esc(title) + (uname ? bdg(uname) : '') + '</div>' + badgeUnr + '</div>' +
+        '<div class="c-prev">' + esc(prev) + '</div></div>';
+      d.onclick = () => selChat({ id, type, title, username: uname, avatar: av });
+      l.appendChild(d);
+    };
+
+    const chUnr = allMsgs.filter(m => m.chat_id === 'channel_gbr69' && m.sender_username !== me.username && !(m.views || []).includes(me.username)).length;
+    addRow('channel_gbr69', 'channel', chInfo.title || 'ShogeeGram', 'gbr69', chInfo.avatar || '', 'Канал • владелец @gbr69', true, chUnr);
+
+    const favId = pmId(me.username, me.username);
+    addRow(favId, 'pm', 'Избранное', me.username, '', 'Сохраненные заметки', false, 0);
+
+    for (const [peer, info] of chatMap.entries()) {
+      const uObj = usersMap[peer] || { username: peer, display_name: peer, avatar: '' };
+      addRow(info.chatId, 'pm', uObj.display_name, uObj.username, uObj.avatar, info.lastText, false, info.unread);
+    }
+  } catch (e) {}
+}
+
+async function updateActiveStatus() {
+  if (actChat.id === 'channel_gbr69') {
+    $('actTitle').innerHTML = esc(chInfo.title || 'ShogeeGram') + bdg('gbr69');
+    const av = $('actAv');
+    av.innerHTML = chInfo.avatar ? '<img src="' + chInfo.avatar + '"/>' : '📢';
+    $('actStat').textContent = 'Канал • владелец @gbr69';
+    return;
+  }
+  if (actChat.username === me.username) {
+    $('actStat').textContent = 'в сети';
+    return;
+  }
+  try {
+    const res = await sb('shogee_users?select=last_seen&username=eq.' + encodeURIComponent(actChat.username));
+    if (res.length && res[0].last_seen) {
+      const diff = Date.now() - new Date(res[0].last_seen).getTime();
+      $('actStat').textContent = diff < 35000 ? 'в сети' : 'был(а) недавно';
+    } else {
+      $('actStat').textContent = 'был(а) недавно';
+    }
+  } catch (e) {}
+}
+
+async function selChat(c) {
+  actChat = c; repTo = null; $('replyBar').style.display = 'none';
+  document.body.classList.add('m-open');
+  const av = $('actAv');
+  if (c.id === 'channel_gbr69') {
+    av.className = 'av ch';
+    av.innerHTML = chInfo.avatar ? '<img src="' + chInfo.avatar + '"/>' : '📢';
+    $('actTitle').innerHTML = esc(chInfo.title || 'ShogeeGram') + bdg('gbr69');
+  } else {
+    av.className = 'av';
+    av.innerHTML = c.avatar ? '<img src="' + c.avatar + '"/>' : (c.title[0] || '?').toUpperCase();
+    $('actTitle').innerHTML = esc(c.title) + bdg(c.username);
+  }
+  await updateActiveStatus();
+
+  const myLow = me.username.toLowerCase();
+  const isOwner = myLow === 'gbr69';
+  const isAdmin = (chInfo.admins || []).map(x => x.toLowerCase()).includes(myLow);
+  const canW = c.id !== 'channel_gbr69' || isOwner || isAdmin;
+  $('inBar').style.display = canW ? 'flex' : 'none';
+  $('roBan').style.display = canW ? 'none' : 'block';
+
+  $('msgBox').innerHTML = '<div style="text-align:center;color:var(--mt);font-size:13px">Загрузка...</div>';
+  await loadMsgs(true);
+  await refreshSidebar();
+}
+
+function toggleHeadMenu() {
+  const m = $('headMenu');
+  if (m.style.display === 'block') { m.style.display = 'none'; return; }
+  m.innerHTML = '';
+  const myLow = me.username.toLowerCase();
+
+  if (actChat.id === 'channel_gbr69') {
+    if (myLow === 'gbr69') {
+      const item = document.createElement('div');
+      item.className = 'hm-item';
+      item.textContent = '⚙️ Настройки канала';
+      item.onclick = () => { m.style.display = 'none'; openChannelSettings(); };
+      m.appendChild(item);
+    } else {
+      const item = document.createElement('div');
+      item.className = 'hm-item';
+      item.textContent = '📢 Официальный канал';
+      m.appendChild(item);
+    }
+  } else if (actChat.username !== me.username) {
+    const friends = Array.isArray(me.friends) ? me.friends : [];
+    const isFr = friends.includes(actChat.username);
+    const frBtn = document.createElement('div');
+    frBtn.className = 'hm-item';
+    frBtn.textContent = isFr ? '✅ В друзьях (убрать)' : '➕ Добавить в друзья';
+    frBtn.onclick = async () => {
+      m.style.display = 'none';
+      const next = isFr ? friends.filter(x => x !== actChat.username) : [...friends, actChat.username];
+      await sb('shogee_users?username=eq.' + encodeURIComponent(me.username), 'PATCH', { friends: next });
+      me.friends = next;
+      localStorage.setItem('sg_user', JSON.stringify(me));
+      await loadStories();
+    };
+    m.appendChild(frBtn);
+
+    const delBtn = document.createElement('div');
+    delBtn.className = 'hm-item red';
+    delBtn.textContent = '🗑 Удалить чат';
+    delBtn.onclick = () => {
+      m.style.display = 'none';
+      if (!hiddenChats.includes(actChat.id)) hiddenChats.push(actChat.id);
+      localStorage.setItem('sg_hid_' + me.username, JSON.stringify(hiddenChats));
+      localStorage.setItem('sg_ht_' + me.username + '_' + actChat.id, String(Date.now()));
+      document.body.classList.remove('m-open');
+      selChat({ id: 'channel_gbr69', type: 'channel', title: chInfo.title || 'ShogeeGram', username: 'gbr69', avatar: chInfo.avatar || '' });
+      refreshSidebar();
+    };
+    m.appendChild(delBtn);
+  }
+  if (m.children.length) m.style.display = 'block';
+}
+
+function openChannelSettings() {
+  chAvTmp = chInfo.avatar || '';
+  $('chTitleInp').value = chInfo.title || 'ShogeeGram';
+  $('chStat').textContent = '';
+  if (chAvTmp) { $('chAvPh').style.display = 'none'; $('chAvPrev').src = chAvTmp; $('chAvPrev').style.display = 'block'; }
+  else { $('chAvPh').style.display = 'block'; $('chAvPrev').style.display = 'none'; }
+  renderAdminList();
+  $('chSetModal').style.display = 'flex';
+}
+
+function renderAdminList() {
+  const box = $('admList'); box.innerHTML = '';
+  (chInfo.admins || []).forEach(adm => {
+    const row = document.createElement('div'); row.className = 'adm-row';
+    row.innerHTML = '<span>@' + esc(adm) + '</span>';
+    if (me.username.toLowerCase() === 'gbr69') {
+      const rm = document.createElement('button');
+      rm.className = 'x-btn'; rm.style.color = '#ff6b6b'; rm.textContent = 'Снять';
+      rm.onclick = async () => {
+        const next = (chInfo.admins || []).filter(x => x !== adm);
+        await sb('shogee_channel?id=eq.channel_gbr69', 'PATCH', { admins: next });
+        chInfo.admins = next; renderAdminList();
+      };
+      row.appendChild(rm);
+    }
+    box.appendChild(row);
+  });
+}
+
+async function addChannelAdmin() {
+  if (me.username.toLowerCase() !== 'gbr69') return;
+  const u = $('newAdmInp').value.trim().toLowerCase().replace(/^@/, '');
+  if (!u || u === 'gbr69') return;
+  const found = await sb('shogee_users?select=username&username=eq.' + encodeURIComponent(u));
+  if (!found.length) { $('chStat').textContent = 'Юзер не найден!'; return; }
+  const cur = chInfo.admins || [];
+  if (!cur.includes(u)) {
+    const next = [...cur, u];
+    await sb('shogee_channel?id=eq.channel_gbr69', 'PATCH', { admins: next });
+    chInfo.admins = next;
+  }
+  $('newAdmInp').value = ''; $('chStat').textContent = 'Админ добавлен!'; renderAdminList();
+}
+
+async function saveChannelSettings() {
+  if (me.username.toLowerCase() !== 'gbr69') return;
+  const t = $('chTitleInp').value.trim() || 'ShogeeGram';
+  const res = await sb('shogee_channel?id=eq.channel_gbr69', 'PATCH', { title: t, avatar: chAvTmp });
+  if (res.length) { chInfo = res[0]; $('chStat').textContent = 'Сохранено!'; await updateActiveStatus(); await refreshSidebar(); }
+}
+
+let sT = null;
+$('uSearch').oninput = e => {
+  clearTimeout(sT);
+  const q = e.target.value.trim().toLowerCase().replace(/^@/, ''), dr = $('searchDrop');
+  if (!q) { dr.style.display = 'none'; return; }
+  sT = setTimeout(async () => {
+    try {
+      const data = await sb('shogee_users?select=username,display_name,avatar&username=ilike.*' + encodeURIComponent(q) + '*&limit=8');
+      dr.innerHTML = '';
+      if (!data.length) dr.innerHTML = '<div style="font-size:13px;color:var(--mt)">Не найден</div>';
+      else data.forEach(u => {
+        const r = document.createElement('div'); r.className = 'sr-row';
+        r.innerHTML = '<div class="av" style="width:34px;height:34px;font-size:14px">' + (u.avatar ? '<img src="' + u.avatar + '"/>' : u.display_name[0].toUpperCase()) + '</div><div><div style="font-weight:600;font-size:14px">' + esc(u.display_name) + bdg(u.username) + '</div><div style="font-size:12px;color:var(--mt)">@' + u.username + '</div></div>';
+        r.onclick = () => {
+          dr.style.display = 'none'; $('uSearch').value = '';
+          const cid = pmId(me.username, u.username);
+          hiddenChats = hiddenChats.filter(x => x !== cid);
+          localStorage.setItem('sg_hid_' + me.username, JSON.stringify(hiddenChats));
+          selChat({ id: cid, type: 'pm', title: u.display_name, username: u.username, avatar: u.avatar });
+        };
+        dr.appendChild(r);
+      });
+      dr.style.display = 'block';
+    } catch (err) {}
+  }, 300);
+};
+
+async function loadMsgs(scrollBottom) {
+  try {
+    const data = await sb('shogee_messages?select=*&chat_id=eq.' + encodeURIComponent(actChat.id) + '&order=created_at.asc&limit=100');
+    const b = $('msgBox');
+    if (b.firstChild && !b.firstChild.id) b.innerHTML = '';
+    const ids = new Set(data.map(m => 'msg_' + m.id));
+    Array.from(b.children).forEach(el => { if (el.id && !ids.has(el.id)) el.remove(); });
+    for (const m of data) {
+      drawMsg(m);
+      const v = Array.isArray(m.views) ? m.views : [];
+      if (!v.includes(me.username)) {
+        sb('shogee_messages?id=eq.' + m.id, 'PATCH', { views: [...v, me.username] }).catch(() => {});
+      }
+    }
+    if (scrollBottom) b.scrollTop = b.scrollHeight;
+  } catch (e) {}
+}
+
+function drawMsg(m) {
+  if ((m.deleted_for || []).includes(me.username)) return;
+  const b = $('msgBox');
+  let d = $('msg_' + m.id);
+  const isNew = !d;
+  if (isNew) { d = document.createElement('div'); d.id = 'msg_' + m.id; }
+  const isOut = m.sender_username === me.username;
+  d.className = actChat.type === 'channel' ? 'msg ch-post' : 'msg ' + (isOut ? 'out' : 'in');
+  const dt = new Date(m.created_at), tm = String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+  let h = actChat.type === 'channel' ? '<div class="p-auth">' + esc(m.sender_name) + ' (@' + esc(m.sender_username) + ')' + bdg(m.sender_username) + '</div>' : '';
+  if (m.reply_to && m.reply_to.sender_name) {
+    h += '<div class="rep-box"><div class="rep-auth">' + esc(m.reply_to.sender_name) + '</div><div class="rep-txt">' + esc(m.reply_to.text || '') + '</div></div>';
+  }
+  if (m.audio_data) {
+    const bars = [35,65,90,50,80,100,45,70,95,60,40,85,75,55,90,65,45,80,50,30].map(x => '<div class="tg-wbar" style="height:' + x + '%"></div>').join('');
+    h += '<div class="tg-vp" data-src="' + m.audio_data + '"><button type="button" class="tg-vplay">▶</button><div class="tg-vbody"><div class="tg-wave">' + bars + '</div><div class="tg-vtime">0:00</div></div></div>';
+  } else if (m.media_data && m.media_type === 'image') {
+    h += '<img class="m-media" src="' + m.media_data + '"/>';
+  } else if (m.media_data && m.media_type === 'video') {
+    h += '<video class="m-media" controls playsinline src="' + m.media_data + '"></video>';
+  } else {
+    h += '<div>' + esc(m.text || '') + '</div>';
+  }
+
+  const rObj = m.reactions || {}, rKeys = Object.keys(rObj).filter(k => Array.isArray(rObj[k]) && rObj[k].length > 0);
+  if (rKeys.length) {
+    h += '<div class="reacts">' + rKeys.map(em => '<span class="r-pill ' + (rObj[em].includes(me.username) ? 'active' : '') + '" data-em="' + em + '">' + em + ' <b>' + rObj[em].length + '</b></span>').join('') + '</div>';
+  }
+  const vc = Math.max(1, (m.views || []).length);
+  h += '<div class="m-meta"><span>👁 ' + vc + '</span><span>' + tm + '</span></div>';
+
+  if (d.getAttribute('data-sig') === h) return;
+  d.setAttribute('data-sig', h);
+  d.innerHTML = h;
+
+  const vp = d.querySelector('.tg-vp');
+  if (vp) {
+    const pb = vp.querySelector('.tg-vplay'), tl = vp.querySelector('.tg-vtime'), wb = vp.querySelectorAll('.tg-wbar');
+    pb.onclick = ev => {
+      ev.stopPropagation();
+      if (actAud && actAud.vp !== vp) { actAud.a.pause(); actAud.pb.textContent = '▶'; }
+      if (!vp._a) {
+        vp._a = new Audio(vp.getAttribute('data-src'));
+        vp._a.ontimeupdate = () => {
+          const cur = vp._a.currentTime || 0, dur = vp._a.duration || 1, s = Math.floor(cur);
+          tl.textContent = '0:' + (s < 10 ? '0' + s : s);
+          wb.forEach((x, i) => x.classList.toggle('played', i / wb.length <= cur / dur));
+        };
+        vp._a.onended = () => { pb.textContent = '▶'; wb.forEach(x => x.classList.remove('played')); };
+      }
+      if (vp._a.paused) { vp._a.play(); pb.textContent = '⏸'; actAud = { a: vp._a, pb, vp }; }
+      else { vp._a.pause(); pb.textContent = '▶'; }
+    };
+  }
+  const im = d.querySelector('img.m-media');
+  if (im) im.onclick = ev => { ev.stopPropagation(); $('vAuth').textContent = m.sender_name; $('vImg').src = m.media_data; $('vImg').style.display = 'block'; $('vCap').textContent = ''; $('viewer').style.display = 'flex'; };
+  d.querySelectorAll('.r-pill').forEach(p => p.onclick = async ev => { ev.stopPropagation(); await togReact(m.id, p.getAttribute('data-em')); });
+  d.onclick = ev => {
+    if (ev.target.tagName === 'VIDEO') return;
+    selMsg = m;
+    const canDelAll = isOut || (actChat.id === 'channel_gbr69' && me.username.toLowerCase() === 'gbr69');
+    $('delAll').style.display = canDelAll ? 'block' : 'none';
+    $('actModal').style.display = 'flex';
+  };
+
+  if (isNew) { b.appendChild(d); b.scrollTop = b.scrollHeight; }
+}
+
+async function togReact(id, em) {
+  const rows = await sb('shogee_messages?select=reactions&id=eq.' + id);
+  if (!rows.length) return;
+  const r = rows[0].reactions || {}, l = Array.isArray(r[em]) ? [...r[em]] : [], i = l.indexOf(me.username);
+  if (i === -1) l.push(me.username); else l.splice(i, 1);
+  r[em] = l;
+  await sb('shogee_messages?id=eq.' + id, 'PATCH', { reactions: r });
+  await loadMsgs(false);
+}
+
+async function sendTxt() {
+  const i = $('msgInp'), t = i.value.trim(); if (!t) return;
+  i.value = ''; syncBtn();
+  const rp = repTo ? { ...repTo } : null; repTo = null; $('replyBar').style.display = 'none';
+  await sb('shogee_messages', 'POST', { chat_id: actChat.id, sender_username: me.username, sender_name: me.display_name, text: t, reply_to: rp, views: [me.username] });
+  await loadMsgs(true);
+  await refreshSidebar();
+}
+
+async function toggleRec() {
+  const b = $('vsBtn');
+  if (!isRec) {
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      rec = new MediaRecorder(st); chunks = [];
+      rec.ondataavailable = e => chunks.push(e.data);
+      rec.onstop = () => {
+        const r = new FileReader();
+        r.onloadend = async () => {
+          const rp = repTo ? { ...repTo } : null; repTo = null; $('replyBar').style.display = 'none';
+          await sb('shogee_messages', 'POST', { chat_id: actChat.id, sender_username: me.username, sender_name: me.display_name, audio_data: r.result, reply_to: rp, views: [me.username] });
+          await loadMsgs(true);
+          await refreshSidebar();
+        };
+        r.readAsDataURL(new Blob(chunks, { type: 'audio/webm' }));
+        st.getTracks().forEach(x => x.stop());
+      };
+      rec.start(); isRec = true; b.classList.add('rec'); $('msgInp').placeholder = 'Запись ГС... нажми микрофон';
+    } catch (e) { alert('Нет доступа к микрофону!'); }
+  } else {
+    rec.stop(); isRec = false; b.classList.remove('rec'); $('msgInp').placeholder = 'Сообщение...';
+  }
+}
+
+async function delMsg(all) {
+  if (!selMsg) return; const id = selMsg.id; $('actModal').style.display = 'none';
+  if (all) await sb('shogee_messages?id=eq.' + id, 'DELETE');
+  else await sb('shogee_messages?id=eq.' + id, 'PATCH', { deleted_for: [...(selMsg.deleted_for || []), me.username] });
+  const el = $('msg_' + id); if (el) el.remove();
+}
+
+async function loadStories() {
+  const bar = $('storiesBar');
+  bar.innerHTML = '<div class="st-item" id="addSt"><div class="st-ring add"><div class="st-av" style="background:none">➕</div></div><div class="st-name">История</div></div>';
+  $('addSt').onclick = () => { stImg = ''; $('stPrev').style.display = 'none'; $('stCap').value = ''; $('stModal').style.display = 'flex'; };
+  try {
+    const since = new Date(Date.now() - 864e5).toISOString();
+    const data = await sb('shogee_stories?select=*&created_at=gte.' + encodeURIComponent(since) + '&order=created_at.desc');
+    const authors = [...new Set(data.map(s => s.username))];
+    let friendsMap = {};
+    if (authors.length) {
+      const uList = await sb('shogee_users?select=username,friends&username=in.(' + authors.map(encodeURIComponent).join(',') + ')');
+      uList.forEach(u => { friendsMap[u.username] = Array.isArray(u.friends) ? u.friends : []; });
+    }
+    const myFriends = Array.isArray(me.friends) ? me.friends : [];
+
+    data.forEach(s => {
+      const isMine = s.username === me.username;
+      const mutual = myFriends.includes(s.username) && (friendsMap[s.username] || []).includes(me.username);
+      if (!isMine && !mutual) return;
+
+      const d = document.createElement('div'); d.className = 'st-item';
+      d.innerHTML = '<div class="st-ring"><div class="st-av">' + (s.avatar ? '<img src="' + s.avatar + '"/>' : s.display_name[0].toUpperCase()) + '</div></div><div class="st-name">' + esc(s.display_name) + '</div>';
+      d.onclick = () => { $('vAuth').textContent = s.display_name + ' (@' + s.username + ')'; $('vImg').src = s.image_data || ''; $('vImg').style.display = s.image_data ? 'block' : 'none'; $('vCap').textContent = s.caption || ''; $('viewer').style.display = 'flex'; };
+      bar.appendChild(d);
+    });
+  } catch (e) {}
+}
+
+async function pubStory() {
+  const c = $('stCap').value.trim(); if (!stImg && !c) return; $('stModal').style.display = 'none';
+  await sb('shogee_stories', 'POST', { username: me.username, display_name: me.display_name, avatar: me.avatar || '', image_data: stImg, caption: c });
+  await loadStories();
+}
+
+function openSet() {
+  setAv = me.avatar || ''; $('setName').value = me.display_name; $('setUname').textContent = '@' + me.username; $('setStat').textContent = '';
+  if (setAv) { $('setAvPh').style.display = 'none'; $('setAvPrev').src = setAv; $('setAvPrev').style.display = 'block'; }
+  $('setModal').style.display = 'flex';
+}
+
+async function saveSet() {
+  const n = $('setName').value.trim() || me.display_name;
+  const res = await sb('shogee_users?username=eq.' + encodeURIComponent(me.username), 'PATCH', { display_name: n, avatar: setAv });
+  if (res.length) { me = res[0]; localStorage.setItem('sg_user', JSON.stringify(me)); $('setStat').textContent = 'Сохранено!'; await refreshSidebar(); }
+}
+
+try {
+  const sv = localStorage.getItem('sg_user');
+  if (sv) { me = JSON.parse(sv); $('authScreen').style.display = 'none'; startApp(); }
+} catch (e) {}
