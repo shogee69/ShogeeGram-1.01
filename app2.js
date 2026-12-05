@@ -473,22 +473,15 @@ async function askGemini(chatId) {
     const hist = await sb('shogee_messages?select=sender_username,text&chat_id=eq.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=10');
     const msgs = [{ role: 'system', content: GEMINI_PROMPT }];
     hist.reverse().forEach(m => { if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text }); });
-    const target = location.protocol + '//' + ['models', 'github', 'ai'].join('.') + '/inference/chat/completions';
-    const url = location.protocol + '//' + ['corsproxy', 'io'].join('.') + '/?' + encodeURIComponent(target);
+    const url = location.protocol + '//' + 'dgdpylasmnuknlzbugsz' + '.supabase.co/functions/v1/gemini-chat';
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + GH_TOKEN },
-      body: JSON.stringify({ model: 'openai/gpt-4o-mini', messages: msgs, temperature: 0.9 })
+      headers: HDR,
+      body: JSON.stringify({ messages: msgs })
     });
-    const txt = await res.text();
-    let reply = '';
-    try {
-      const data = JSON.parse(txt);
-      reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
-      if (!reply && data.error) reply = 'Ошибка GitHub: ' + (data.error.message || JSON.stringify(data.error));
-    } catch (pe) {
-      reply = 'Ответ (' + res.status + '): ' + txt.slice(0, 150);
-    }
+    const data = await res.json();
+    let reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
+    if (!reply && data.error) reply = 'Ошибка: ' + (data.error.message || JSON.stringify(data.error));
     if (reply) await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: reply, views: [me.username] });
   } catch (e) {
     await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: 'Сбой сети: ' + e.message, views: [me.username] });
@@ -528,3 +521,4 @@ sendTxt = async function() {
   await _oldSend();
   if (isGem) askGemini(cid);
 };
+
