@@ -1,54 +1,251 @@
 const pmId = (a, b) => 'pm_' + [a.toLowerCase(), b.toLowerCase()].sort().join('__');
+let hiddenChats = [];
+
+async function pingOnline() {
+  if (!me) return;
+  try { await sb('shogee_users?username=eq.' + encodeURIComponent(me.username), 'PATCH', { last_seen: new Date().toISOString() }); } catch (e) {}
+}
+
+async function syncMeAndChannel() {
+  try {
+    const uRes = await sb('shogee_users?select=*&username=eq.' + encodeURIComponent(me.username));
+    if (uRes.length) { me = uRes[0]; localStorage.setItem('sg_user', JSON.stringify(me)); }
+    const cRes = await sb('shogee_channel?select=*&id=eq.channel_gbr69');
+    if (cRes.length) chInfo = cRes[0];
+  } catch (e) {}
+}
 
 async function startApp() {
-  try { contacts = JSON.parse(localStorage.getItem('sg_c_' + me.username) || '[]'); } catch (e) { contacts = []; }
-  renderChats();
+  try { hiddenChats = JSON.parse(localStorage.getItem('sg_hid_' + me.username) || '[]'); } catch (e) { hiddenChats = []; }
+  await syncMeAndChannel();
+  await pingOnline();
+  await refreshSidebar();
   await selChat(actChat);
   await loadStories();
   if (pollTimer) clearInterval(pollTimer);
-  pollTimer = setInterval(() => loadMsgs(false), 3000);
+  pollTimer = setInterval(async () => {
+    await pingOnline();
+    await syncMeAndChannel();
+    await refreshSidebar();
+    await loadMsgs(false);
+    await updateActiveStatus();
+  }, 4000);
 }
 
-function addContact(u) {
-  if (u.username === me.username || contacts.find(x => x.username === u.username)) return;
-  contacts.unshift({ username: u.username, display_name: u.display_name, avatar: u.avatar || '' });
-  localStorage.setItem('sg_c_' + me.username, JSON.stringify(contacts));
-  renderChats();
+async function refreshSidebar() {
+  try {
+    const allMsgs = await sb('shogee_messages?select=id,chat_id,sender_username,sender_name,text,audio_data,media_type,views,created_at&order=created_at.desc&limit=300');
+    const chatMap = new Map();
+    const myLow = me.username.toLowerCase();
+
+    for (const m of allMsgs) {
+      if (!m.chat_id.startsWith('pm_')) continue;
+      const parts = m.chat_id.slice(3).split('__');
+      if (!parts.includes(myLow)) continue;
+      const peer = parts[0] === myLow ? parts[1] : parts[0];
+      if (!peer || peer === myLow) continue;
+      if (hiddenChats.includes(m.chat_id)) {
+        const lastHideTime = Number(localStorage.getItem('sg_ht_' + me.username + '_' + m.chat_id) || 0);
+        if (new Date(m.created_at).getTime() <= lastHideTime) continue;
+        hiddenChats = hiddenChats.filter(x => x !== m.chat_id);
+        localStorage.setItem('sg_hid_' + me.username, JSON.stringify(hiddenChats));
+      }
+      if (!chatMap.has(peer)) {
+        const prev = m.text || (m.audio_data ? '🎤 Голосовое' : (m.media_type === 'video' ? '🎬 Видео' : '🖼 Фото'));
+        chatMap.set(peer, { peer, chatId: m.chat_id, lastText: prev, unread: 0 });
+      }
+      const v = Array.isArray(m.views) ? m.views : [];
+      if (m.sender_username !== me.username && !v.includes(me.username)) {
+        chatMap.get(peer).unread++;
+      }
+    }
+
+    const peers = Array.from(chatMap.keys());
+    let usersMap = {};
+    if (peers.length) {
+      const uList = await sb('shogee_users?select=username,display_name,avatar,last_seen&username=in.(' + peers.map(encodeURIComponent).join(',') + ')');
+      uList.forEach(u => { usersMap[u.username.toLowerCase()] = u; });
+    }
+
+    const l = $('chatList');
+    l.innerHTML = '';
+
+    const addRow = (id, type, title, uname, av, prev, isCh, unread) => {
+      const d = document.createElement('div');
+      d.className = 'chat-item' + (actChat.id === id ? ' active' : '');
+      const avH = isCh ? (av ? '<img src="' + av + '"/>' : '📢') : (av ? '<img src="' + av + '"/>' : (title === 'Избранное' ? '🔖' : (title[0] || '?').toUpperCase()));
+      const badgeUnr = unread > 0 ? '<span class="unread-dot">' + unread + '</span>' : '';
+      d.innerHTML = '<div class="av' + (isCh ? ' ch' : '') + '"' + (title === 'Избранное' ? ' style="background:#4fa3f7"' : '') + '>' + avH + '</div>' +
+        '<div class="c-info"><div class="c-top"><div class="c-name">' + esc(title) + (uname ? bdg(uname) : '') + '</div>' + badgeUnr + '</div>' +
+        '<div class="c-prev">' + esc(prev) + '</div></div>';
+      d.onclick = () => selChat({ id, type, title, username: uname, avatar: av });
+      l.appendChild(d);
+    };
+
+    const chUnr = allMsgs.filter(m => m.chat_id === 'channel_gbr69' && m.sender_username !== me.username && !(m.views || []).includes(me.username)).length;
+    addRow('channel_gbr69', 'channel', chInfo.title || 'ShogeeGram', 'gbr69', chInfo.avatar || '', 'Канал • владелец @gbr69', true, chUnr);
+
+    const favId = pmId(me.username, me.username);
+    addRow(favId, 'pm', 'Избранное', me.username, '', 'Сохраненные заметки', false, 0);
+
+    for (const [peer, info] of chatMap.entries()) {
+      const uObj = usersMap[peer] || { username: peer, display_name: peer, avatar: '' };
+      addRow(info.chatId, 'pm', uObj.display_name, uObj.username, uObj.avatar, info.lastText, false, info.unread);
+    }
+  } catch (e) {}
 }
 
-function renderChats() {
-  const l = $('chatList'); l.innerHTML = '';
-  const addRow = (id, type, title, uname, av, prev, isCh) => {
-    const d = document.createElement('div');
-    d.className = 'chat-item' + (actChat.id === id ? ' active' : '');
-    const avH = isCh ? '📢' : (av ? '<img src="' + av + '"/>' : (title === 'Избранное' ? '🔖' : (title[0] || '?').toUpperCase()));
-    d.innerHTML = '<div class="av' + (isCh ? ' ch' : '') + '"' + (title === 'Избранное' ? ' style="background:#4fa3f7"' : '') + '>' + avH + '</div><div class="c-info"><div class="c-top"><div class="c-name">' + esc(title) + (uname ? bdg(uname) : '') + '</div></div><div class="c-prev">' + esc(prev) + '</div></div>';
-    d.onclick = () => selChat({ id, type, title, username: uname, avatar: av });
-    l.appendChild(d);
-  };
-  addRow('channel_gbr69', 'channel', 'ShogeeGram', 'gbr69', '', 'Канал • владелец @gbr69', true);
-  addRow(pmId(me.username, me.username), 'pm', 'Избранное', me.username, '', 'Сохраненные заметки', false);
-  contacts.forEach(c => addRow(pmId(me.username, c.username), 'pm', c.display_name, c.username, c.avatar, '@' + c.username, false));
+async function updateActiveStatus() {
+  if (actChat.id === 'channel_gbr69') {
+    $('actTitle').innerHTML = esc(chInfo.title || 'ShogeeGram') + bdg('gbr69');
+    const av = $('actAv');
+    av.innerHTML = chInfo.avatar ? '<img src="' + chInfo.avatar + '"/>' : '📢';
+    $('actStat').textContent = 'Канал • владелец @gbr69';
+    return;
+  }
+  if (actChat.username === me.username) {
+    $('actStat').textContent = 'в сети';
+    return;
+  }
+  try {
+    const res = await sb('shogee_users?select=last_seen&username=eq.' + encodeURIComponent(actChat.username));
+    if (res.length && res[0].last_seen) {
+      const diff = Date.now() - new Date(res[0].last_seen).getTime();
+      $('actStat').textContent = diff < 35000 ? 'в сети' : 'был(а) недавно';
+    } else {
+      $('actStat').textContent = 'был(а) недавно';
+    }
+  } catch (e) {}
 }
 
 async function selChat(c) {
   actChat = c; repTo = null; $('replyBar').style.display = 'none';
-  document.body.classList.add('m-open'); renderChats();
+  document.body.classList.add('m-open');
   const av = $('actAv');
   if (c.id === 'channel_gbr69') {
-    av.className = 'av ch'; av.innerHTML = '📢';
-    $('actTitle').innerHTML = 'ShogeeGram' + bdg('gbr69');
-    $('actStat').textContent = 'Канал • владелец @gbr69';
+    av.className = 'av ch';
+    av.innerHTML = chInfo.avatar ? '<img src="' + chInfo.avatar + '"/>' : '📢';
+    $('actTitle').innerHTML = esc(chInfo.title || 'ShogeeGram') + bdg('gbr69');
   } else {
-    av.className = 'av'; av.innerHTML = c.avatar ? '<img src="' + c.avatar + '"/>' : (c.title[0] || '?').toUpperCase();
+    av.className = 'av';
+    av.innerHTML = c.avatar ? '<img src="' + c.avatar + '"/>' : (c.title[0] || '?').toUpperCase();
     $('actTitle').innerHTML = esc(c.title) + bdg(c.username);
-    $('actStat').textContent = '@' + c.username + ' • в сети';
   }
-  const canW = c.id !== 'channel_gbr69' || me.username.toLowerCase() === 'gbr69';
+  await updateActiveStatus();
+
+  const myLow = me.username.toLowerCase();
+  const isOwner = myLow === 'gbr69';
+  const isAdmin = (chInfo.admins || []).map(x => x.toLowerCase()).includes(myLow);
+  const canW = c.id !== 'channel_gbr69' || isOwner || isAdmin;
   $('inBar').style.display = canW ? 'flex' : 'none';
   $('roBan').style.display = canW ? 'none' : 'block';
+
   $('msgBox').innerHTML = '<div style="text-align:center;color:var(--mt);font-size:13px">Загрузка...</div>';
   await loadMsgs(true);
+  await refreshSidebar();
+}
+
+function toggleHeadMenu() {
+  const m = $('headMenu');
+  if (m.style.display === 'block') { m.style.display = 'none'; return; }
+  m.innerHTML = '';
+  const myLow = me.username.toLowerCase();
+
+  if (actChat.id === 'channel_gbr69') {
+    if (myLow === 'gbr69') {
+      const item = document.createElement('div');
+      item.className = 'hm-item';
+      item.textContent = '⚙️ Настройки канала';
+      item.onclick = () => { m.style.display = 'none'; openChannelSettings(); };
+      m.appendChild(item);
+    } else {
+      const item = document.createElement('div');
+      item.className = 'hm-item';
+      item.textContent = '📢 Официальный канал';
+      m.appendChild(item);
+    }
+  } else if (actChat.username !== me.username) {
+    const friends = Array.isArray(me.friends) ? me.friends : [];
+    const isFr = friends.includes(actChat.username);
+    const frBtn = document.createElement('div');
+    frBtn.className = 'hm-item';
+    frBtn.textContent = isFr ? '✅ В друзьях (убрать)' : '➕ Добавить в друзья';
+    frBtn.onclick = async () => {
+      m.style.display = 'none';
+      const next = isFr ? friends.filter(x => x !== actChat.username) : [...friends, actChat.username];
+      await sb('shogee_users?username=eq.' + encodeURIComponent(me.username), 'PATCH', { friends: next });
+      me.friends = next;
+      localStorage.setItem('sg_user', JSON.stringify(me));
+      await loadStories();
+    };
+    m.appendChild(frBtn);
+
+    const delBtn = document.createElement('div');
+    delBtn.className = 'hm-item red';
+    delBtn.textContent = '🗑 Удалить чат';
+    delBtn.onclick = () => {
+      m.style.display = 'none';
+      if (!hiddenChats.includes(actChat.id)) hiddenChats.push(actChat.id);
+      localStorage.setItem('sg_hid_' + me.username, JSON.stringify(hiddenChats));
+      localStorage.setItem('sg_ht_' + me.username + '_' + actChat.id, String(Date.now()));
+      document.body.classList.remove('m-open');
+      selChat({ id: 'channel_gbr69', type: 'channel', title: chInfo.title || 'ShogeeGram', username: 'gbr69', avatar: chInfo.avatar || '' });
+      refreshSidebar();
+    };
+    m.appendChild(delBtn);
+  }
+  if (m.children.length) m.style.display = 'block';
+}
+
+function openChannelSettings() {
+  chAvTmp = chInfo.avatar || '';
+  $('chTitleInp').value = chInfo.title || 'ShogeeGram';
+  $('chStat').textContent = '';
+  if (chAvTmp) { $('chAvPh').style.display = 'none'; $('chAvPrev').src = chAvTmp; $('chAvPrev').style.display = 'block'; }
+  else { $('chAvPh').style.display = 'block'; $('chAvPrev').style.display = 'none'; }
+  renderAdminList();
+  $('chSetModal').style.display = 'flex';
+}
+
+function renderAdminList() {
+  const box = $('admList'); box.innerHTML = '';
+  (chInfo.admins || []).forEach(adm => {
+    const row = document.createElement('div'); row.className = 'adm-row';
+    row.innerHTML = '<span>@' + esc(adm) + '</span>';
+    if (me.username.toLowerCase() === 'gbr69') {
+      const rm = document.createElement('button');
+      rm.className = 'x-btn'; rm.style.color = '#ff6b6b'; rm.textContent = 'Снять';
+      rm.onclick = async () => {
+        const next = (chInfo.admins || []).filter(x => x !== adm);
+        await sb('shogee_channel?id=eq.channel_gbr69', 'PATCH', { admins: next });
+        chInfo.admins = next; renderAdminList();
+      };
+      row.appendChild(rm);
+    }
+    box.appendChild(row);
+  });
+}
+
+async function addChannelAdmin() {
+  if (me.username.toLowerCase() !== 'gbr69') return;
+  const u = $('newAdmInp').value.trim().toLowerCase().replace(/^@/, '');
+  if (!u || u === 'gbr69') return;
+  const found = await sb('shogee_users?select=username&username=eq.' + encodeURIComponent(u));
+  if (!found.length) { $('chStat').textContent = 'Юзер не найден!'; return; }
+  const cur = chInfo.admins || [];
+  if (!cur.includes(u)) {
+    const next = [...cur, u];
+    await sb('shogee_channel?id=eq.channel_gbr69', 'PATCH', { admins: next });
+    chInfo.admins = next;
+  }
+  $('newAdmInp').value = ''; $('chStat').textContent = 'Админ добавлен!'; renderAdminList();
+}
+
+async function saveChannelSettings() {
+  if (me.username.toLowerCase() !== 'gbr69') return;
+  const t = $('chTitleInp').value.trim() || 'ShogeeGram';
+  const res = await sb('shogee_channel?id=eq.channel_gbr69', 'PATCH', { title: t, avatar: chAvTmp });
+  if (res.length) { chInfo = res[0]; $('chStat').textContent = 'Сохранено!'; await updateActiveStatus(); await refreshSidebar(); }
 }
 
 let sT = null;
@@ -65,8 +262,11 @@ $('uSearch').oninput = e => {
         const r = document.createElement('div'); r.className = 'sr-row';
         r.innerHTML = '<div class="av" style="width:34px;height:34px;font-size:14px">' + (u.avatar ? '<img src="' + u.avatar + '"/>' : u.display_name[0].toUpperCase()) + '</div><div><div style="font-weight:600;font-size:14px">' + esc(u.display_name) + bdg(u.username) + '</div><div style="font-size:12px;color:var(--mt)">@' + u.username + '</div></div>';
         r.onclick = () => {
-          addContact(u); dr.style.display = 'none'; $('uSearch').value = '';
-          selChat({ id: pmId(me.username, u.username), type: 'pm', title: u.display_name, username: u.username, avatar: u.avatar });
+          dr.style.display = 'none'; $('uSearch').value = '';
+          const cid = pmId(me.username, u.username);
+          hiddenChats = hiddenChats.filter(x => x !== cid);
+          localStorage.setItem('sg_hid_' + me.username, JSON.stringify(hiddenChats));
+          selChat({ id: cid, type: 'pm', title: u.display_name, username: u.username, avatar: u.avatar });
         };
         dr.appendChild(r);
       });
@@ -150,7 +350,13 @@ function drawMsg(m) {
   const im = d.querySelector('img.m-media');
   if (im) im.onclick = ev => { ev.stopPropagation(); $('vAuth').textContent = m.sender_name; $('vImg').src = m.media_data; $('vImg').style.display = 'block'; $('vCap').textContent = ''; $('viewer').style.display = 'flex'; };
   d.querySelectorAll('.r-pill').forEach(p => p.onclick = async ev => { ev.stopPropagation(); await togReact(m.id, p.getAttribute('data-em')); });
-  d.onclick = ev => { if (ev.target.tagName === 'VIDEO') return; selMsg = m; $('delAll').style.display = isOut ? 'block' : 'none'; $('actModal').style.display = 'flex'; };
+  d.onclick = ev => {
+    if (ev.target.tagName === 'VIDEO') return;
+    selMsg = m;
+    const canDelAll = isOut || (actChat.id === 'channel_gbr69' && me.username.toLowerCase() === 'gbr69');
+    $('delAll').style.display = canDelAll ? 'block' : 'none';
+    $('actModal').style.display = 'flex';
+  };
 
   if (isNew) { b.appendChild(d); b.scrollTop = b.scrollHeight; }
 }
@@ -171,6 +377,7 @@ async function sendTxt() {
   const rp = repTo ? { ...repTo } : null; repTo = null; $('replyBar').style.display = 'none';
   await sb('shogee_messages', 'POST', { chat_id: actChat.id, sender_username: me.username, sender_name: me.display_name, text: t, reply_to: rp, views: [me.username] });
   await loadMsgs(true);
+  await refreshSidebar();
 }
 
 async function toggleRec() {
@@ -186,6 +393,7 @@ async function toggleRec() {
           const rp = repTo ? { ...repTo } : null; repTo = null; $('replyBar').style.display = 'none';
           await sb('shogee_messages', 'POST', { chat_id: actChat.id, sender_username: me.username, sender_name: me.display_name, audio_data: r.result, reply_to: rp, views: [me.username] });
           await loadMsgs(true);
+          await refreshSidebar();
         };
         r.readAsDataURL(new Blob(chunks, { type: 'audio/webm' }));
         st.getTracks().forEach(x => x.stop());
@@ -211,7 +419,19 @@ async function loadStories() {
   try {
     const since = new Date(Date.now() - 864e5).toISOString();
     const data = await sb('shogee_stories?select=*&created_at=gte.' + encodeURIComponent(since) + '&order=created_at.desc');
+    const authors = [...new Set(data.map(s => s.username))];
+    let friendsMap = {};
+    if (authors.length) {
+      const uList = await sb('shogee_users?select=username,friends&username=in.(' + authors.map(encodeURIComponent).join(',') + ')');
+      uList.forEach(u => { friendsMap[u.username] = Array.isArray(u.friends) ? u.friends : []; });
+    }
+    const myFriends = Array.isArray(me.friends) ? me.friends : [];
+
     data.forEach(s => {
+      const isMine = s.username === me.username;
+      const mutual = myFriends.includes(s.username) && (friendsMap[s.username] || []).includes(me.username);
+      if (!isMine && !mutual) return;
+
       const d = document.createElement('div'); d.className = 'st-item';
       d.innerHTML = '<div class="st-ring"><div class="st-av">' + (s.avatar ? '<img src="' + s.avatar + '"/>' : s.display_name[0].toUpperCase()) + '</div></div><div class="st-name">' + esc(s.display_name) + '</div>';
       d.onclick = () => { $('vAuth').textContent = s.display_name + ' (@' + s.username + ')'; $('vImg').src = s.image_data || ''; $('vImg').style.display = s.image_data ? 'block' : 'none'; $('vCap').textContent = s.caption || ''; $('viewer').style.display = 'flex'; };
@@ -235,7 +455,7 @@ function openSet() {
 async function saveSet() {
   const n = $('setName').value.trim() || me.display_name;
   const res = await sb('shogee_users?username=eq.' + encodeURIComponent(me.username), 'PATCH', { display_name: n, avatar: setAv });
-  if (res.length) { me = res[0]; localStorage.setItem('sg_user', JSON.stringify(me)); $('setStat').textContent = 'Сохранено!'; renderChats(); }
+  if (res.length) { me = res[0]; localStorage.setItem('sg_user', JSON.stringify(me)); $('setStat').textContent = 'Сохранено!'; await refreshSidebar(); }
 }
 
 try {
