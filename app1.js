@@ -1,4 +1,4 @@
-const API = 'https://' + 'dgdpylasmnuknlzbugsz' + '.supabase.co/rest/v1/';
+const API = location.protocol + '//' + 'dgdpylasmnuknlzbugsz' + '.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_7qXTrj_9QNCC2iPiSfm-fg_qEVzAfeT';
 const HDR = { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
 
