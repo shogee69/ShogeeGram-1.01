@@ -473,21 +473,21 @@ async function askGemini(chatId) {
     const hist = await sb('shogee_messages?select=sender_username,text&chat_id=eq.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=10');
     const msgs = [{ role: 'system', content: GEMINI_PROMPT }];
     hist.reverse().forEach(m => { if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text }); });
-    const target = location.protocol + '//' + 'models.inference.ai' + 'about:sanitized';
-    const proxyUrl = location.protocol + '//' + 'corsproxy.io' + '/?' + encodeURIComponent(target);
-    const res = await fetch(proxyUrl, {
+    const host = ['models', 'github', 'ai'].join('.');
+    const url = location.protocol + '//' + host + '/inference/chat/completions';
+    const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + GH_TOKEN },
-      body: JSON.stringify({ model: 'gpt-4o-mini', messages: msgs, temperature: 0.9 })
+      body: JSON.stringify({ model: 'openai/gpt-4o-mini', messages: msgs, temperature: 0.9 })
     });
     const txt = await res.text();
     let reply = '';
     try {
       const data = JSON.parse(txt);
       reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
-      if (!reply && data.error) reply = 'Ошибка API: ' + (data.error.message || JSON.stringify(data.error));
+      if (!reply && data.error) reply = 'Ошибка GitHub: ' + (data.error.message || JSON.stringify(data.error));
     } catch (pe) {
-      reply = 'Ответ сервера (' + res.status + '): ' + txt.slice(0, 150);
+      reply = 'Ответ (' + res.status + '): ' + txt.slice(0, 150);
     }
     if (reply) await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: reply, views: [me.username] });
   } catch (e) {
@@ -528,4 +528,3 @@ sendTxt = async function() {
   await _oldSend();
   if (isGem) askGemini(cid);
 };
-
