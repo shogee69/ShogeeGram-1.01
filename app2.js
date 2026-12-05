@@ -477,8 +477,7 @@ async function askGemini(chatId) {
     const hist = await sb('shogee_messages?select=sender_username,text&chat_id=eq.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=10');
     const msgs = [{ role: 'system', content: GEMINI_PROMPT }];
     hist.reverse().forEach(m => { if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text }); });
-    const proj = ['dgdpy', 'lasmn', 'uknlz', 'bugsz'].join('');
-    const url = location.protocol + '//' + proj + '.' + ['supa', 'base', 'co'].join('.') + '/functions/v1/gemini-chat';
+    const url = API.replace('/rest/v1/', '/functions/v1/gemini-chat');
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -528,5 +527,3 @@ sendTxt = async function() {
   await _oldSend();
   if (isGem) askGemini(cid);
 };
-
-
