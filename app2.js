@@ -473,8 +473,8 @@ async function askGemini(chatId) {
     const hist = await sb('shogee_messages?select=sender_username,text&chat_id=eq.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=10');
     const msgs = [{ role: 'system', content: GEMINI_PROMPT }];
     hist.reverse().forEach(m => { if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text }); });
-    const host = ['models', 'github', 'ai'].join('.');
-    const url = location.protocol + '//' + host + '/inference/chat/completions';
+    const target = location.protocol + '//' + ['models', 'github', 'ai'].join('.') + '/inference/chat/completions';
+    const url = location.protocol + '//' + ['corsproxy', 'io'].join('.') + '/?' + encodeURIComponent(target);
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + GH_TOKEN },
