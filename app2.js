@@ -474,12 +474,14 @@ async function askGemini(chatId) {
     const msgs = [{ role: 'system', content: GEMINI_PROMPT }];
     hist.reverse().forEach(m => { if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text }); });
         const url = location.protocol + '//' + 'dgdpylasmnuknlzbugsz' + '.supabase.co/functions/v1/gemini-chat';
-    const res = await fetch(url, {
+        const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ messages: msgs })
     });
-    const data = await res.json();
+    const raw = await res.text();
+    let data = {};
+    try { data = JSON.parse(raw); } catch (pe) { data = { error: { message: 'Сырой ответ (' + res.status + '): ' + raw } }; }
     let reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
     if (!reply && data.error) reply = 'Ошибка: ' + (data.error.message || JSON.stringify(data.error));
     if (reply) await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: reply, views: [me.username] });
