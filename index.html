@@ -55,7 +55,6 @@ body{background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:f
 .back-btn{display:none;background:none;border:none;color:#fff;font-size:22px;cursor:pointer}
 .h-title{font-weight:600;font-size:16px;display:flex;align-items:center}
 .h-stat{font-size:12px;color:var(--mt)}
-.h-stat.typing{color:#6ab2f2;font-weight:500}
 .msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
 .msg{max-width:78%;padding:8px 12px;border-radius:14px;font-size:15px;line-height:1.4;word-wrap:break-word;cursor:pointer}
 .msg.in{background:var(--mi);align-self:flex-start;border-bottom-left-radius:4px}
@@ -133,7 +132,7 @@ body{background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:f
     <div class="av ch" id="actAv">📢</div>
     <div style="flex:1;min-width:0">
       <div class="h-title" id="actTitle">ShogeeGram</div>
-      <div class="h-stat" id="actStat">Подключение...</div>
+      <div class="h-stat" id="actStat">В сети</div>
     </div>
   </div>
   <div class="msgs" id="msgBox"></div>
@@ -209,338 +208,409 @@ body{background:var(--bg);color:var(--tx);height:100vh;overflow:hidden;display:f
 </div></div>
 
 <script>
-const SB_URL='https://'+'dgdpylasmnuknlzbugsz'+'.supabase.co';
-const SB_KEY='sb_publishable_7qXTrj_9QNCC2iPiSfm-fg_qEVzAfeT';
-let db=null,me=null,aMode='reg',regAv='',setAv='',stImg='',selMsg=null,repTo=null,contacts=[],rec=null,chunks=[],isRec=false,rt=null,tTimer=null,actAud=null;
-let actChat={id:'channel_gbr69',type:'channel',title:'ShogeeGram',username:'gbr69',avatar:''};
-const VIP=['gbr69','shogee','shogee69','solomon74'];
-const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const bdg=u=>VIP.includes((u||'').toLowerCase())?'<span class="badge">ЧТЗ</span>':'';
+const API = 'https://' + 'dgdpylasmnuknlzbugsz' + '.supabase.co/rest/v1/';
+const KEY = 'sb_publishable_7qXTrj_9QNCC2iPiSfm-fg_qEVzAfeT';
+const HDR = { 'apikey': KEY, 'Authorization': 'Bearer ' + KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
 
-function loadLib(u){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
-async function getDB(){
-  if(db)return db;
-  if(!window.supabase){
-    try{await loadLib('https://'+'cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js')}
-    catch(e){try{await loadLib('https://'+'unpkg.com')}catch(e2){}}
+async function sb(path, method, body) {
+  const opt = { method: method || 'GET', headers: HDR };
+  if (body) opt.body = JSON.stringify(body);
+  const res = await fetch(API + path, opt);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || ('HTTP ' + res.status));
   }
-  if(window.supabase&&window.supabase.createClient)db=window.supabase.createClient(SB_URL,SB_KEY);
-  return db;
+  const txt = await res.text();
+  return txt ? JSON.parse(txt) : [];
 }
 
-function compImg(file,max,cb){
-  const r=new FileReader();
-  r.onload=e=>{
-    const img=new Image();
-    img.onload=()=>{
-      const c=document.createElement('canvas');let w=img.width,h=img.height;
-      if(w>h&&w>max){h*=max/w;w=max}else if(h>max){w*=max/h;h=max}
-      c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);cb(c.toDataURL('image/jpeg',0.72));
+let me = null, aMode = 'reg', regAv = '', setAv = '', stImg = '', selMsg = null, repTo = null;
+let contacts = [], rec = null, chunks = [], isRec = false, actAud = null, pollTimer = null;
+let actChat = { id: 'channel_gbr69', type: 'channel', title: 'ShogeeGram', username: 'gbr69', avatar: '' };
+const VIP = ['gbr69', 'shogee', 'shogee69', 'solomon74'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const bdg = u => VIP.includes((u || '').toLowerCase()) ? '<span class="badge">ЧТЗ</span>' : '';
+
+function compImg(file, max, cb) {
+  const r = new FileReader();
+  r.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      let w = img.width, h = img.height;
+      if (w > h && w > max) { h *= max / w; w = max; }
+      else if (h > max) { w *= max / h; h = max; }
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      cb(c.toDataURL('image/jpeg', 0.72));
     };
-    img.src=e.target.result;
+    img.src = e.target.result;
   };
   r.readAsDataURL(file);
 }
 
-function popSnd(){
-  if(!$('sndChk').checked)return;
-  try{
-    const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();
-    o.frequency.setValueAtTime(520,c.currentTime);o.frequency.exponentialRampToValueAtTime(880,c.currentTime+0.08);
-    g.gain.setValueAtTime(0.08,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.12);
-    o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.12);
-  }catch(e){}
+function syncBtn() {
+  const has = $('msgInp').value.trim().length > 0;
+  $('micSvg').style.display = has ? 'none' : 'block';
+  $('sndSvg').style.display = has ? 'block' : 'none';
 }
 
-function syncBtn(){
-  const has=$('msgInp').value.trim().length>0;
-  $('micSvg').style.display=has?'none':'block';
-  $('sndSvg').style.display=has?'block':'none';
-}
-$('msgInp').oninput=()=>{syncBtn();sendTyping()};
-$('msgInp').onkeydown=e=>{if(e.key==='Enter')sendTxt()};
+$('msgInp').oninput = syncBtn;
+$('msgInp').onkeydown = e => { if (e.key === 'Enter') sendTxt(); };
 
-document.addEventListener('click',async e=>{
-  const t=e.target;
-  if(t.closest('#tabReg')){aMode='reg';$('tabReg').classList.add('active');$('tabLog').classList.remove('active');$('regAvWrap').style.display='flex';$('aName').style.display='block';$('aSub').textContent='Создать аккаунт';$('aErr').textContent='';return}
-  if(t.closest('#tabLog')){aMode='log';$('tabLog').classList.add('active');$('tabReg').classList.remove('active');$('regAvWrap').style.display='none';$('aName').style.display='none';$('aSub').textContent='Войти';$('aErr').textContent='';return}
-  if(t.closest('#regAvWrap')){$('regAvInp').click();return}
-  if(t.closest('#aSub')){await doAuth();return}
-  if(t.closest('#mobBack')){document.body.classList.remove('m-open');return}
-  if(t.closest('#attBtn')){$('medInp').click();return}
-  if(t.closest('#emoBtn')){$('emojiPop').style.display=$('emojiPop').style.display==='flex'?'none':'flex';return}
-  if(t.closest('.e-item')){$('msgInp').value+=t.textContent;$('msgInp').focus();syncBtn();$('emojiPop').style.display='none';return}
-  if(t.closest('#vsBtn')){if($('msgInp').value.trim())await sendTxt();else await toggleRec();return}
-  if(t.closest('#canRep')){repTo=null;$('replyBar').style.display='none';return}
-  const rb=t.closest('.q-btn');
-  if(rb&&selMsg){$('actModal').style.display='none';await togReact(selMsg.id,rb.getAttribute('data-r'));return}
-  if(t.closest('#repBtn')&&selMsg){
-    $('actModal').style.display='none';
-    repTo={id:selMsg.id,sender_name:selMsg.sender_name,text:selMsg.text||(selMsg.audio_data?'🎤 Голосовое':'📎 Медиа')};
-    $('repAuth').textContent='Ответ '+repTo.sender_name;$('repTxt').textContent=repTo.text;$('replyBar').style.display='flex';$('msgInp').focus();return;
+document.addEventListener('click', async e => {
+  const t = e.target;
+  if (t.closest('#tabReg')) {
+    aMode = 'reg'; $('tabReg').classList.add('active'); $('tabLog').classList.remove('active');
+    $('regAvWrap').style.display = 'flex'; $('aName').style.display = 'block';
+    $('aSub').textContent = 'Создать аккаунт'; $('aErr').textContent = ''; return;
   }
-  if(t.closest('#stPick')){$('stInp').click();return}
-  if(t.closest('#stPub')){await pubStory();return}
-  if(t.closest('#vClose')){$('viewer').style.display='none';return}
-  if(t.closest('#openSet')){openSet();return}
-  if(t.closest('#setAvWrap')){$('setAvInp').click();return}
-  if(t.closest('#setSave')){await saveSet();return}
-  if(t.closest('#logOut')){localStorage.removeItem('sg_user');location.reload();return}
-  if(t.closest('#delAll')){await delMsg(true);return}
-  if(t.closest('#delMe')){await delMsg(false);return}
-  const xb=t.closest('[data-x]');if(xb){$(xb.getAttribute('data-x')).style.display='none';return}
+  if (t.closest('#tabLog')) {
+    aMode = 'log'; $('tabLog').classList.add('active'); $('tabReg').classList.remove('active');
+    $('regAvWrap').style.display = 'none'; $('aName').style.display = 'none';
+    $('aSub').textContent = 'Войти'; $('aErr').textContent = ''; return;
+  }
+  if (t.closest('#regAvWrap')) { $('regAvInp').click(); return; }
+  if (t.closest('#aSub')) { await doAuth(); return; }
+  if (t.closest('#mobBack')) { document.body.classList.remove('m-open'); return; }
+  if (t.closest('#attBtn')) { $('medInp').click(); return; }
+  if (t.closest('#emoBtn')) { $('emojiPop').style.display = $('emojiPop').style.display === 'flex' ? 'none' : 'flex'; return; }
+  if (t.closest('.e-item')) { $('msgInp').value += t.textContent; $('msgInp').focus(); syncBtn(); $('emojiPop').style.display = 'none'; return; }
+  if (t.closest('#vsBtn')) { if ($('msgInp').value.trim()) await sendTxt(); else await toggleRec(); return; }
+  if (t.closest('#canRep')) { repTo = null; $('replyBar').style.display = 'none'; return; }
+  const rb = t.closest('.q-btn');
+  if (rb && selMsg) { $('actModal').style.display = 'none'; await togReact(selMsg.id, rb.getAttribute('data-r')); return; }
+  if (t.closest('#repBtn') && selMsg) {
+    $('actModal').style.display = 'none';
+    repTo = { id: selMsg.id, sender_name: selMsg.sender_name, text: selMsg.text || (selMsg.audio_data ? '🎤 Голосовое' : '📎 Медиа') };
+    $('repAuth').textContent = 'Ответ ' + repTo.sender_name;
+    $('repTxt').textContent = repTo.text;
+    $('replyBar').style.display = 'flex';
+    $('msgInp').focus(); return;
+  }
+  if (t.closest('#stPick')) { $('stInp').click(); return; }
+  if (t.closest('#stPub')) { await pubStory(); return; }
+  if (t.closest('#vClose')) { $('viewer').style.display = 'none'; return; }
+  if (t.closest('#openSet')) { openSet(); return; }
+  if (t.closest('#setAvWrap')) { $('setAvInp').click(); return; }
+  if (t.closest('#setSave')) { await saveSet(); return; }
+  if (t.closest('#logOut')) { localStorage.removeItem('sg_user'); location.reload(); return; }
+  if (t.closest('#delAll')) { await delMsg(true); return; }
+  if (t.closest('#delMe')) { await delMsg(false); return; }
+  const xb = t.closest('[data-x]');
+  if (xb) { $(xb.getAttribute('data-x')).style.display = 'none'; return; }
 });
 
-$('regAvInp').onchange=e=>{if(e.target.files[0])compImg(e.target.files[0],180,d=>{regAv=d;$('regAvPh').style.display='none';$('regAvPrev').src=d;$('regAvPrev').style.display='block'})};
-$('stInp').onchange=e=>{if(e.target.files[0])compImg(e.target.files[0],600,d=>{stImg=d;$('stPrev').src=d;$('stPrev').style.display='block'})};
-$('setAvInp').onchange=e=>{if(e.target.files[0])compImg(e.target.files[0],180,d=>{setAv=d;$('setAvPh').style.display='none';$('setAvPrev').src=d;$('setAvPrev').style.display='block'})};
-
-$('medInp').onchange=async e=>{
-  const f=e.target.files[0];if(!f||!db)return;e.target.value='';
-  const rp=repTo?{...repTo}:null;repTo=null;$('replyBar').style.display='none';
-  if(f.type.startsWith('image/')){
-    compImg(f,720,async b=>{await db.from('shogee_messages').insert([{chat_id:actChat.id,sender_username:me.username,sender_name:me.display_name,media_data:b,media_type:'image',reply_to:rp,views:[me.username]}])});
-  }else if(f.type.startsWith('video/')){
-    if(f.size>4.5*1024*1024){alert('Видео до 4.5 МБ');return}
-    const r=new FileReader();r.onloadend=async()=>{await db.from('shogee_messages').insert([{chat_id:actChat.id,sender_username:me.username,sender_name:me.display_name,media_data:r.result,media_type:'video',reply_to:rp,views:[me.username]}])};r.readAsDataURL(f);
-  }
+$('regAvInp').onchange = e => {
+  if (e.target.files[0]) compImg(e.target.files[0], 180, d => {
+    regAv = d; $('regAvPh').style.display = 'none'; $('regAvPrev').src = d; $('regAvPrev').style.display = 'block';
+  });
+};
+$('stInp').onchange = e => {
+  if (e.target.files[0]) compImg(e.target.files[0], 600, d => {
+    stImg = d; $('stPrev').src = d; $('stPrev').style.display = 'block';
+  });
+};
+$('setAvInp').onchange = e => {
+  if (e.target.files[0]) compImg(e.target.files[0], 180, d => {
+    setAv = d; $('setAvPh').style.display = 'none'; $('setAvPrev').src = d; $('setAvPrev').style.display = 'block';
+  });
 };
 
-async function doAuth(){
-  const u=$('aUser').value.trim().toLowerCase().replace(/^@/,''),p=$('aPass').value.trim(),n=$('aName').value.trim()||u;
-  if(!u||!p){$('aErr').textContent='Заполни юзернейм и пароль!';return}
-  if(!/^[a-z0-9_]{3,20}$/.test(u)){$('aErr').textContent='Юзернейм: 3-20 латинских букв/цифр';return}
-  $('aSub').disabled=true;$('aErr').textContent='Подключение...';
-  const c=await getDB();if(!c){$('aErr').textContent='Нет связи с базой';$('aSub').disabled=false;return}
-  try{
-    if(aMode==='reg'){
-      const{data:ex}=await c.from('shogee_users').select('id').eq('username',u).maybeSingle();
-      if(ex){$('aErr').textContent='Этот @username занят!';$('aSub').disabled=false;return}
-      const{data,error}=await c.from('shogee_users').insert([{username:u,password:p,display_name:n,avatar:regAv}]).select().single();
-      if(error)throw error;onLogin(data);
-    }else{
-      const{data,error}=await c.from('shogee_users').select('*').eq('username',u).eq('password',p).maybeSingle();
-      if(error)throw error;if(!data){$('aErr').textContent='Неверный логин или пароль!';$('aSub').disabled=false;return}
-      onLogin(data);
-    }
-  }catch(e){$('aErr').textContent='Ошибка: '+(e.message||'проверь SQL')}finally{$('aSub').disabled=false}
-}
-
-function onLogin(u){me=u;localStorage.setItem('sg_user',JSON.stringify(u));$('authScreen').style.display='none';startApp()}
-const pmId=(a,b)=>'pm_'+[a.toLowerCase(),b.toLowerCase()].sort().join('__');
-
-async function startApp(){
-  await getDB();
-  try{contacts=JSON.parse(localStorage.getItem('sg_c_'+me.username)||'[]')}catch(e){contacts=[]}
-  renderChats();selChat(actChat);loadStories();subRT();
-}
-
-function addContact(u){
-  if(u.username===me.username||contacts.find(x=>x.username===u.username))return;
-  contacts.unshift({username:u.username,display_name:u.display_name,avatar:u.avatar||''});
-  localStorage.setItem('sg_c_'+me.username,JSON.stringify(contacts));renderChats();
-}
-
-function renderChats(){
-  const l=$('chatList');l.innerHTML='';
-  const addRow=(id,type,title,uname,av,prev,isCh)=>{
-    const d=document.createElement('div');d.className='chat-item'+(actChat.id===id?' active':'');
-    const avH=isCh?'📢':(av?'<img src="'+av+'"/>':(title==='Избранное'?'🔖':(title[0]||'?').toUpperCase()));
-    d.innerHTML='<div class="av'+(isCh?' ch':'')+'"'+(title==='Избранное'?' style="background:#4fa3f7"':'')+'>'+avH+'</div><div class="c-info"><div class="c-top"><div class="c-name">'+esc(title)+(uname?bdg(uname):'')+'</div></div><div class="c-prev">'+esc(prev)+'</div></div>';
-    d.onclick=()=>selChat({id,type,title,username:uname,avatar:av});l.appendChild(d);
-  };
-  addRow('channel_gbr69','channel','ShogeeGram','gbr69','','Канал • владелец @gbr69',true);
-  addRow(pmId(me.username,me.username),'pm','Избранное',me.username,'','Сохраненные заметки',false);
-  contacts.forEach(c=>addRow(pmId(me.username,c.username),'pm',c.display_name,c.username,c.avatar,'@'+c.username,false));
-}
-
-function defStat(){
-  $('actStat').classList.remove('typing');
-  $('actStat').textContent=actChat.id==='channel_gbr69'?'Канал • владелец @gbr69':'@'+actChat.username+' • в сети';
-}
-
-async function selChat(c){
-  actChat=c;repTo=null;$('replyBar').style.display='none';document.body.classList.add('m-open');renderChats();
-  const av=$('actAv');
-  if(c.id==='channel_gbr69'){av.className='av ch';av.innerHTML='📢';$('actTitle').innerHTML='ShogeeGram'+bdg('gbr69')}
-  else{av.className='av';av.innerHTML=c.avatar?'<img src="'+c.avatar+'"/>':(c.title[0]||'?').toUpperCase();$('actTitle').innerHTML=esc(c.title)+bdg(c.username)}
-  defStat();
-  const canW=c.id!=='channel_gbr69'||me.username.toLowerCase()==='gbr69';
-  $('inBar').style.display=canW?'flex':'none';$('roBan').style.display=canW?'none':'block';
-  await loadMsgs();
-}
-
-let sT=null;
-$('uSearch').oninput=e=>{
-  clearTimeout(sT);const q=e.target.value.trim().toLowerCase().replace(/^@/,''),dr=$('searchDrop');
-  if(!q){dr.style.display='none';return}
-  sT=setTimeout(async()=>{
-    if(!db)return;
-    const{data}=await db.from('shogee_users').select('username,display_name,avatar').ilike('username','%'+q+'%').limit(8);
-    dr.innerHTML='';
-    if(!data||!data.length)dr.innerHTML='<div style="font-size:13px;color:var(--mt)">Не найден</div>';
-    else data.forEach(u=>{
-      const r=document.createElement('div');r.className='sr-row';
-      r.innerHTML='<div class="av" style="width:34px;height:34px;font-size:14px">'+(u.avatar?'<img src="'+u.avatar+'"/>':u.display_name[0].toUpperCase())+'</div><div><div style="font-weight:600;font-size:14px">'+esc(u.display_name)+bdg(u.username)+'</div><div style="font-size:12px;color:var(--mt)">@'+u.username+'</div></div>';
-      r.onclick=()=>{addContact(u);dr.style.display='none';$('uSearch').value='';selChat({id:pmId(me.username,u.username),type:'pm',title:u.display_name,username:u.username,avatar:u.avatar})};
-      dr.appendChild(r);
+$('medInp').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; e.target.value = '';
+  const rp = repTo ? { ...repTo } : null; repTo = null; $('replyBar').style.display = 'none';
+  if (f.type.startsWith('image/')) {
+    compImg(f, 720, async b => {
+      await sb('shogee_messages', 'POST', { chat_id: actChat.id, sender_username: me.username, sender_name: me.display_name, media_data: b, media_type: 'image', reply_to: rp, views: [me.username] });
+      await loadMsgs(true);
     });
-    dr.style.display='block';
-  },300);
+  } else if (f.type.startsWith('video/')) {
+    if (f.size > 4.5 * 1024 * 1024) { alert('Видео до 4.5 МБ'); return; }
+    const r = new FileReader();
+    r.onloadend = async () => {
+      await sb('shogee_messages', 'POST', { chat_id: actChat.id, sender_username: me.username, sender_name: me.display_name, media_data: r.result, media_type: 'video', reply_to: rp, views: [me.username] });
+      await loadMsgs(true);
+    };
+    r.readAsDataURL(f);
+  }
 };
 
-async function loadMsgs(){
-  if(!db)return;
-  const b=$('msgBox');b.innerHTML='<div style="text-align:center;color:var(--mt);font-size:13px">Загрузка...</div>';
-  const{data,error}=await db.from('shogee_messages').select('*').eq('chat_id',actChat.id).order('created_at',{ascending:true}).limit(100);
-  b.innerHTML='';if(error){b.innerHTML='<div style="color:#ff6b6b;text-align:center">'+error.message+'</div>';return}
-  for(const m of(data||[])){drawMsg(m);addView(m)}
-  b.scrollTop=b.scrollHeight;
-}
-
-async function addView(m){
-  if(!db||!me)return;const v=Array.isArray(m.views)?m.views:[];
-  if(!v.includes(me.username))await db.from('shogee_messages').update({views:[...v,me.username]}).eq('id',m.id);
-}
-
-function drawMsg(m){
-  if((m.deleted_for||[]).includes(me.username))return;
-  const b=$('msgBox');let d=$('msg_'+m.id);const isNew=!d;
-  if(isNew){d=document.createElement('div');d.id='msg_'+m.id}
-  const isOut=m.sender_username===me.username;
-  d.className=actChat.type==='channel'?'msg ch-post':'msg '+(isOut?'out':'in');
-  const dt=new Date(m.created_at),tm=String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
-  let h=actChat.type==='channel'?'<div class="p-auth">'+esc(m.sender_name)+' (@'+esc(m.sender_username)+')'+bdg(m.sender_username)+'</div>':'';
-  if(m.reply_to&&m.reply_to.sender_name)h+='<div class="rep-box"><div class="rep-auth">'+esc(m.reply_to.sender_name)+'</div><div class="rep-txt">'+esc(m.reply_to.text||'')+'</div></div>';
-  if(m.audio_data){
-    const bars=[35,65,90,50,80,100,45,70,95,60,40,85,75,55,90,65,45,80,50,30].map(x=>'<div class="tg-wbar" style="height:'+x+'%"></div>').join('');
-    h+='<div class="tg-vp" data-src="'+m.audio_data+'"><button type="button" class="tg-vplay">▶</button><div class="tg-vbody"><div class="tg-wave">'+bars+'</div><div class="tg-vtime">0:00</div></div></div>';
-  }else if(m.media_data&&m.media_type==='image')h+='<img class="m-media" src="'+m.media_data+'"/>';
-  else if(m.media_data&&m.media_type==='video')h+='<video class="m-media" controls playsinline src="'+m.media_data+'"></video>';
-  else h+='<div>'+esc(m.text||'')+'</div>';
-
-  const rObj=m.reactions||{},rKeys=Object.keys(rObj).filter(k=>Array.isArray(rObj[k])&&rObj[k].length>0);
-  if(rKeys.length){
-    h+='<div class="reacts">'+rKeys.map(em=>'<span class="r-pill '+(rObj[em].includes(me.username)?'active':'')+'" data-em="'+em+'">'+em+' <b>'+rObj[em].length+'</b></span>').join('')+'</div>';
+async function doAuth() {
+  const u = $('aUser').value.trim().toLowerCase().replace(/^@/, '');
+  const p = $('aPass').value.trim();
+  const n = $('aName').value.trim() || u;
+  if (!u || !p) { $('aErr').textContent = 'Заполни юзернейм и пароль!'; return; }
+  if (!/^[a-z0-9_]{3,20}$/.test(u)) { $('aErr').textContent = 'Юзернейм: 3-20 латинских букв/цифр'; return; }
+  $('aSub').disabled = true; $('aErr').textContent = 'Подключение...';
+  try {
+    if (aMode === 'reg') {
+      const ex = await sb('shogee_users?select=id&username=eq.' + encodeURIComponent(u));
+      if (ex.length) { $('aErr').textContent = 'Этот @username уже занят!'; return; }
+      const res = await sb('shogee_users', 'POST', { username: u, password: p, display_name: n, avatar: regAv });
+      onLogin(res[0]);
+    } else {
+      const res = await sb('shogee_users?select=*&username=eq.' + encodeURIComponent(u) + '&password=eq.' + encodeURIComponent(p));
+      if (!res.length) { $('aErr').textContent = 'Неверный логин или пароль!'; return; }
+      onLogin(res[0]);
+    }
+  } catch (e) {
+    $('aErr').textContent = 'Ошибка: ' + e.message;
+  } finally {
+    $('aSub').disabled = false;
   }
-  const vc=Math.max(1,(m.views||[]).length);
-  h+='<div class="m-meta"><span>👁 '+vc+'</span><span>'+tm+'</span></div>';
-  d.innerHTML=h;
+}
 
-  const vp=d.querySelector('.tg-vp');
-  if(vp){
-    const pb=vp.querySelector('.tg-vplay'),tl=vp.querySelector('.tg-vtime'),wb=vp.querySelectorAll('.tg-wbar');
-    pb.onclick=ev=>{
-      ev.stopPropagation();
-      if(actAud&&actAud.vp!==vp){actAud.a.pause();actAud.pb.textContent='▶'}
-      if(!vp._a){
-        vp._a=new Audio(vp.getAttribute('data-src'));
-        vp._a.ontimeupdate=()=>{const cur=vp._a.currentTime||0,dur=vp._a.duration||1,s=Math.floor(cur);tl.textContent='0:'+(s<10?'0'+s:s);wb.forEach((x,i)=>x.classList.toggle('played',i/wb.length<=cur/dur))};
-        vp._a.onended=()=>{pb.textContent='▶';wb.forEach(x=>x.classList.remove('played'))};
+function onLogin(u) {
+  me = u; localStorage.setItem('sg_user', JSON.stringify(u));
+  $('authScreen').style.display = 'none'; startApp();
+}
+
+const pmId = (a, b) => 'pm_' + [a.toLowerCase(), b.toLowerCase()].sort().join('__');
+
+async function startApp() {
+  try { contacts = JSON.parse(localStorage.getItem('sg_c_' + me.username) || '[]'); } catch (e) { contacts = []; }
+  renderChats();
+  await selChat(actChat);
+  await loadStories();
+  if (pollTimer) clearInterval(pollTimer);
+  pollTimer = setInterval(() => loadMsgs(false), 3000);
+}
+
+function addContact(u) {
+  if (u.username === me.username || contacts.find(x => x.username === u.username)) return;
+  contacts.unshift({ username: u.username, display_name: u.display_name, avatar: u.avatar || '' });
+  localStorage.setItem('sg_c_' + me.username, JSON.stringify(contacts));
+  renderChats();
+}
+
+function renderChats() {
+  const l = $('chatList'); l.innerHTML = '';
+  const addRow = (id, type, title, uname, av, prev, isCh) => {
+    const d = document.createElement('div');
+    d.className = 'chat-item' + (actChat.id === id ? ' active' : '');
+    const avH = isCh ? '📢' : (av ? '<img src="' + av + '"/>' : (title === 'Избранное' ? '🔖' : (title[0] || '?').toUpperCase()));
+    d.innerHTML = '<div class="av' + (isCh ? ' ch' : '') + '"' + (title === 'Избранное' ? ' style="background:#4fa3f7"' : '') + '>' + avH + '</div><div class="c-info"><div class="c-top"><div class="c-name">' + esc(title) + (uname ? bdg(uname) : '') + '</div></div><div class="c-prev">' + esc(prev) + '</div></div>';
+    d.onclick = () => selChat({ id, type, title, username: uname, avatar: av });
+    l.appendChild(d);
+  };
+  addRow('channel_gbr69', 'channel', 'ShogeeGram', 'gbr69', '', 'Канал • владелец @gbr69', true);
+  addRow(pmId(me.username, me.username), 'pm', 'Избранное', me.username, '', 'Сохраненные заметки', false);
+  contacts.forEach(c => addRow(pmId(me.username, c.username), 'pm', c.display_name, c.username, c.avatar, '@' + c.username, false));
+}
+
+async function selChat(c) {
+  actChat = c; repTo = null; $('replyBar').style.display = 'none';
+  document.body.classList.add('m-open'); renderChats();
+  const av = $('actAv');
+  if (c.id === 'channel_gbr69') {
+    av.className = 'av ch'; av.innerHTML = '📢';
+    $('actTitle').innerHTML = 'ShogeeGram' + bdg('gbr69');
+    $('actStat').textContent = 'Канал • владелец @gbr69';
+  } else {
+    av.className = 'av'; av.innerHTML = c.avatar ? '<img src="' + c.avatar + '"/>' : (c.title[0] || '?').toUpperCase();
+    $('actTitle').innerHTML = esc(c.title) + bdg(c.username);
+    $('actStat').textContent = '@' + c.username + ' • в сети';
+  }
+  const canW = c.id !== 'channel_gbr69' || me.username.toLowerCase() === 'gbr69';
+  $('inBar').style.display = canW ? 'flex' : 'none';
+  $('roBan').style.display = canW ? 'none' : 'block';
+  $('msgBox').innerHTML = '<div style="text-align:center;color:var(--mt);font-size:13px">Загрузка...</div>';
+  await loadMsgs(true);
+}
+
+let sT = null;
+$('uSearch').oninput = e => {
+  clearTimeout(sT);
+  const q = e.target.value.trim().toLowerCase().replace(/^@/, ''), dr = $('searchDrop');
+  if (!q) { dr.style.display = 'none'; return; }
+  sT = setTimeout(async () => {
+    try {
+      const data = await sb('shogee_users?select=username,display_name,avatar&username=ilike.*' + encodeURIComponent(q) + '*&limit=8');
+      dr.innerHTML = '';
+      if (!data.length) dr.innerHTML = '<div style="font-size:13px;color:var(--mt)">Не найден</div>';
+      else data.forEach(u => {
+        const r = document.createElement('div'); r.className = 'sr-row';
+        r.innerHTML = '<div class="av" style="width:34px;height:34px;font-size:14px">' + (u.avatar ? '<img src="' + u.avatar + '"/>' : u.display_name[0].toUpperCase()) + '</div><div><div style="font-weight:600;font-size:14px">' + esc(u.display_name) + bdg(u.username) + '</div><div style="font-size:12px;color:var(--mt)">@' + u.username + '</div></div>';
+        r.onclick = () => {
+          addContact(u); dr.style.display = 'none'; $('uSearch').value = '';
+          selChat({ id: pmId(me.username, u.username), type: 'pm', title: u.display_name, username: u.username, avatar: u.avatar });
+        };
+        dr.appendChild(r);
+      });
+      dr.style.display = 'block';
+    } catch (err) {}
+  }, 300);
+};
+
+async function loadMsgs(scrollBottom) {
+  try {
+    const data = await sb('shogee_messages?select=*&chat_id=eq.' + encodeURIComponent(actChat.id) + '&order=created_at.asc&limit=100');
+    const b = $('msgBox');
+    if (b.firstChild && !b.firstChild.id) b.innerHTML = '';
+    const ids = new Set(data.map(m => 'msg_' + m.id));
+    Array.from(b.children).forEach(el => { if (el.id && !ids.has(el.id)) el.remove(); });
+    for (const m of data) {
+      drawMsg(m);
+      const v = Array.isArray(m.views) ? m.views : [];
+      if (!v.includes(me.username)) {
+        sb('shogee_messages?id=eq.' + m.id, 'PATCH', { views: [...v, me.username] }).catch(() => {});
       }
-      if(vp._a.paused){vp._a.play();pb.textContent='⏸';actAud={a:vp._a,pb,vp}}else{vp._a.pause();pb.textContent='▶'}
+    }
+    if (scrollBottom) b.scrollTop = b.scrollHeight;
+  } catch (e) {}
+}
+
+function drawMsg(m) {
+  if ((m.deleted_for || []).includes(me.username)) return;
+  const b = $('msgBox');
+  let d = $('msg_' + m.id);
+  const isNew = !d;
+  if (isNew) { d = document.createElement('div'); d.id = 'msg_' + m.id; }
+  const isOut = m.sender_username === me.username;
+  d.className = actChat.type === 'channel' ? 'msg ch-post' : 'msg ' + (isOut ? 'out' : 'in');
+  const dt = new Date(m.created_at), tm = String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0');
+  let h = actChat.type === 'channel' ? '<div class="p-auth">' + esc(m.sender_name) + ' (@' + esc(m.sender_username) + ')' + bdg(m.sender_username) + '</div>' : '';
+  if (m.reply_to && m.reply_to.sender_name) {
+    h += '<div class="rep-box"><div class="rep-auth">' + esc(m.reply_to.sender_name) + '</div><div class="rep-txt">' + esc(m.reply_to.text || '') + '</div></div>';
+  }
+  if (m.audio_data) {
+    const bars = [35,65,90,50,80,100,45,70,95,60,40,85,75,55,90,65,45,80,50,30].map(x => '<div class="tg-wbar" style="height:' + x + '%"></div>').join('');
+    h += '<div class="tg-vp" data-src="' + m.audio_data + '"><button type="button" class="tg-vplay">▶</button><div class="tg-vbody"><div class="tg-wave">' + bars + '</div><div class="tg-vtime">0:00</div></div></div>';
+  } else if (m.media_data && m.media_type === 'image') {
+    h += '<img class="m-media" src="' + m.media_data + '"/>';
+  } else if (m.media_data && m.media_type === 'video') {
+    h += '<video class="m-media" controls playsinline src="' + m.media_data + '"></video>';
+  } else {
+    h += '<div>' + esc(m.text || '') + '</div>';
+  }
+
+  const rObj = m.reactions || {}, rKeys = Object.keys(rObj).filter(k => Array.isArray(rObj[k]) && rObj[k].length > 0);
+  if (rKeys.length) {
+    h += '<div class="reacts">' + rKeys.map(em => '<span class="r-pill ' + (rObj[em].includes(me.username) ? 'active' : '') + '" data-em="' + em + '">' + em + ' <b>' + rObj[em].length + '</b></span>').join('') + '</div>';
+  }
+  const vc = Math.max(1, (m.views || []).length);
+  h += '<div class="m-meta"><span>👁 ' + vc + '</span><span>' + tm + '</span></div>';
+
+  if (d.getAttribute('data-sig') === h) return;
+  d.setAttribute('data-sig', h);
+  d.innerHTML = h;
+
+  const vp = d.querySelector('.tg-vp');
+  if (vp) {
+    const pb = vp.querySelector('.tg-vplay'), tl = vp.querySelector('.tg-vtime'), wb = vp.querySelectorAll('.tg-wbar');
+    pb.onclick = ev => {
+      ev.stopPropagation();
+      if (actAud && actAud.vp !== vp) { actAud.a.pause(); actAud.pb.textContent = '▶'; }
+      if (!vp._a) {
+        vp._a = new Audio(vp.getAttribute('data-src'));
+        vp._a.ontimeupdate = () => {
+          const cur = vp._a.currentTime || 0, dur = vp._a.duration || 1, s = Math.floor(cur);
+          tl.textContent = '0:' + (s < 10 ? '0' + s : s);
+          wb.forEach((x, i) => x.classList.toggle('played', i / wb.length <= cur / dur));
+        };
+        vp._a.onended = () => { pb.textContent = '▶'; wb.forEach(x => x.classList.remove('played')); };
+      }
+      if (vp._a.paused) { vp._a.play(); pb.textContent = '⏸'; actAud = { a: vp._a, pb, vp }; }
+      else { vp._a.pause(); pb.textContent = '▶'; }
     };
   }
-  const im=d.querySelector('img.m-media');
-  if(im)im.onclick=ev=>{ev.stopPropagation();$('vAuth').textContent=m.sender_name;$('vImg').src=m.media_data;$('vImg').style.display='block';$('vCap').textContent='';$('viewer').style.display='flex'};
-  d.querySelectorAll('.r-pill').forEach(p=>p.onclick=async ev=>{ev.stopPropagation();await togReact(m.id,p.getAttribute('data-em'))});
-  d.onclick=ev=>{if(ev.target.tagName==='VIDEO')return;selMsg=m;$('delAll').style.display=isOut?'block':'none';$('actModal').style.display='flex'};
-  if(isNew){b.appendChild(d);b.scrollTop=b.scrollHeight}
+  const im = d.querySelector('img.m-media');
+  if (im) im.onclick = ev => { ev.stopPropagation(); $('vAuth').textContent = m.sender_name; $('vImg').src = m.media_data; $('vImg').style.display = 'block'; $('vCap').textContent = ''; $('viewer').style.display = 'flex'; };
+  d.querySelectorAll('.r-pill').forEach(p => p.onclick = async ev => { ev.stopPropagation(); await togReact(m.id, p.getAttribute('data-em')); });
+  d.onclick = ev => { if (ev.target.tagName === 'VIDEO') return; selMsg = m; $('delAll').style.display = isOut ? 'block' : 'none'; $('actModal').style.display = 'flex'; };
+
+  if (isNew) { b.appendChild(d); b.scrollTop = b.scrollHeight; }
 }
 
-async function togReact(id,em){
-  if(!db)return;const{data}=await db.from('shogee_messages').select('reactions').eq('id',id).single();if(!data)return;
-  const r=data.reactions||{},l=Array.isArray(r[em])?[...r[em]]:[],i=l.indexOf(me.username);
-  if(i===-1)l.push(me.username);else l.splice(i,1);r[em]=l;
-  await db.from('shogee_messages').update({reactions:r}).eq('id',id);
+async function togReact(id, em) {
+  const rows = await sb('shogee_messages?select=reactions&id=eq.' + id);
+  if (!rows.length) return;
+  const r = rows[0].reactions || {}, l = Array.isArray(r[em]) ? [...r[em]] : [], i = l.indexOf(me.username);
+  if (i === -1) l.push(me.username); else l.splice(i, 1);
+  r[em] = l;
+  await sb('shogee_messages?id=eq.' + id, 'PATCH', { reactions: r });
+  await loadMsgs(false);
 }
 
-async function sendTxt(){
-  if(!db)return;const i=$('msgInp'),t=i.value.trim();if(!t)return;i.value='';syncBtn();
-  const rp=repTo?{...repTo}:null;repTo=null;$('replyBar').style.display='none';
-  await db.from('shogee_messages').insert([{chat_id:actChat.id,sender_username:me.username,sender_name:me.display_name,text:t,reply_to:rp,views:[me.username]}]);
+async function sendTxt() {
+  const i = $('msgInp'), t = i.value.trim(); if (!t) return;
+  i.value = ''; syncBtn();
+  const rp = repTo ? { ...repTo } : null; repTo = null; $('replyBar').style.display = 'none';
+  await sb('shogee_messages', 'POST', { chat_id: actChat.id, sender_username: me.username, sender_name: me.display_name, text: t, reply_to: rp, views: [me.username] });
+  await loadMsgs(true);
 }
 
-async function toggleRec(){
-  const b=$('vsBtn');
-  if(!isRec){
-    try{
-      const st=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(st);chunks=[];
-      rec.ondataavailable=e=>chunks.push(e.data);
-      rec.onstop=()=>{
-        const r=new FileReader();r.onloadend=async()=>{
-          if(!db)return;const rp=repTo?{...repTo}:null;repTo=null;$('replyBar').style.display='none';
-          await db.from('shogee_messages').insert([{chat_id:actChat.id,sender_username:me.username,sender_name:me.display_name,audio_data:r.result,reply_to:rp,views:[me.username]}]);
-        };r.readAsDataURL(new Blob(chunks,{type:'audio/webm'}));st.getTracks().forEach(x=>x.stop());
+async function toggleRec() {
+  const b = $('vsBtn');
+  if (!isRec) {
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+      rec = new MediaRecorder(st); chunks = [];
+      rec.ondataavailable = e => chunks.push(e.data);
+      rec.onstop = () => {
+        const r = new FileReader();
+        r.onloadend = async () => {
+          const rp = repTo ? { ...repTo } : null; repTo = null; $('replyBar').style.display = 'none';
+          await sb('shogee_messages', 'POST', { chat_id: actChat.id, sender_username: me.username, sender_name: me.display_name, audio_data: r.result, reply_to: rp, views: [me.username] });
+          await loadMsgs(true);
+        };
+        r.readAsDataURL(new Blob(chunks, { type: 'audio/webm' }));
+        st.getTracks().forEach(x => x.stop());
       };
-      rec.start();isRec=true;b.classList.add('rec');$('msgInp').placeholder='Запись ГС... нажми микрофон';
-    }catch(e){alert('Нет доступа к микрофону!')}
-  }else{rec.stop();isRec=false;b.classList.remove('rec');$('msgInp').placeholder='Сообщение...'}
+      rec.start(); isRec = true; b.classList.add('rec'); $('msgInp').placeholder = 'Запись ГС... нажми микрофон';
+    } catch (e) { alert('Нет доступа к микрофону!'); }
+  } else {
+    rec.stop(); isRec = false; b.classList.remove('rec'); $('msgInp').placeholder = 'Сообщение...';
+  }
 }
 
-async function delMsg(all){
-  if(!selMsg||!db)return;const id=selMsg.id;$('actModal').style.display='none';
-  if(all)await db.from('shogee_messages').delete().eq('id',id);
-  else await db.from('shogee_messages').update({deleted_for:[...(selMsg.deleted_for||[]),me.username]}).eq('id',id);
-  const el=$('msg_'+id);if(el)el.remove();
+async function delMsg(all) {
+  if (!selMsg) return; const id = selMsg.id; $('actModal').style.display = 'none';
+  if (all) await sb('shogee_messages?id=eq.' + id, 'DELETE');
+  else await sb('shogee_messages?id=eq.' + id, 'PATCH', { deleted_for: [...(selMsg.deleted_for || []), me.username] });
+  const el = $('msg_' + id); if (el) el.remove();
 }
 
-async function loadStories(){
-  const bar=$('storiesBar');
-  bar.innerHTML='<div class="st-item" id="addSt"><div class="st-ring add"><div class="st-av" style="background:none">➕</div></div><div class="st-name">История</div></div>';
-  $('addSt').onclick=()=>{stImg='';$('stPrev').style.display='none';$('stCap').value='';$('stModal').style.display='flex'};
-  if(!db)return;const since=new Date(Date.now()-864e5).toISOString();
-  const{data}=await db.from('shogee_stories').select('*').gte('created_at',since).order('created_at',{ascending:false});
-  (data||[]).forEach(s=>{
-    const d=document.createElement('div');d.className='st-item';
-    d.innerHTML='<div class="st-ring"><div class="st-av">'+(s.avatar?'<img src="'+s.avatar+'"/>':s.display_name[0].toUpperCase())+'</div></div><div class="st-name">'+esc(s.display_name)+'</div>';
-    d.onclick=()=>{$('vAuth').textContent=s.display_name+' (@'+s.username+')';$('vImg').src=s.image_data||'';$('vImg').style.display=s.image_data?'block':'none';$('vCap').textContent=s.caption||'';$('viewer').style.display='flex'};
-    bar.appendChild(d);
-  });
+async function loadStories() {
+  const bar = $('storiesBar');
+  bar.innerHTML = '<div class="st-item" id="addSt"><div class="st-ring add"><div class="st-av" style="background:none">➕</div></div><div class="st-name">История</div></div>';
+  $('addSt').onclick = () => { stImg = ''; $('stPrev').style.display = 'none'; $('stCap').value = ''; $('stModal').style.display = 'flex'; };
+  try {
+    const since = new Date(Date.now() - 864e5).toISOString();
+    const data = await sb('shogee_stories?select=*&created_at=gte.' + encodeURIComponent(since) + '&order=created_at.desc');
+    data.forEach(s => {
+      const d = document.createElement('div'); d.className = 'st-item';
+      d.innerHTML = '<div class="st-ring"><div class="st-av">' + (s.avatar ? '<img src="' + s.avatar + '"/>' : s.display_name[0].toUpperCase()) + '</div></div><div class="st-name">' + esc(s.display_name) + '</div>';
+      d.onclick = () => { $('vAuth').textContent = s.display_name + ' (@' + s.username + ')'; $('vImg').src = s.image_data || ''; $('vImg').style.display = s.image_data ? 'block' : 'none'; $('vCap').textContent = s.caption || ''; $('viewer').style.display = 'flex'; };
+      bar.appendChild(d);
+    });
+  } catch (e) {}
 }
 
-async function pubStory(){
-  const c=$('stCap').value.trim();if((!stImg&&!c)||!db)return;$('stModal').style.display='none';
-  await db.from('shogee_stories').insert([{username:me.username,display_name:me.display_name,avatar:me.avatar||'',image_data:stImg,caption:c}]);loadStories();
+async function pubStory() {
+  const c = $('stCap').value.trim(); if (!stImg && !c) return; $('stModal').style.display = 'none';
+  await sb('shogee_stories', 'POST', { username: me.username, display_name: me.display_name, avatar: me.avatar || '', image_data: stImg, caption: c });
+  await loadStories();
 }
 
-function openSet(){
-  setAv=me.avatar||'';$('setName').value=me.display_name;$('setUname').textContent='@'+me.username;$('setStat').textContent='';
-  if(setAv){$('setAvPh').style.display='none';$('setAvPrev').src=setAv;$('setAvPrev').style.display='block'}
-  $('setModal').style.display='flex';
+function openSet() {
+  setAv = me.avatar || ''; $('setName').value = me.display_name; $('setUname').textContent = '@' + me.username; $('setStat').textContent = '';
+  if (setAv) { $('setAvPh').style.display = 'none'; $('setAvPrev').src = setAv; $('setAvPrev').style.display = 'block'; }
+  $('setModal').style.display = 'flex';
 }
 
-async function saveSet(){
-  if(!db)return;const n=$('setName').value.trim()||me.display_name;
-  const{data,error}=await db.from('shogee_users').update({display_name:n,avatar:setAv}).eq('username',me.username).select().single();
-  if(!error&&data){me=data;localStorage.setItem('sg_user',JSON.stringify(data));$('setStat').textContent='Сохранено!';renderChats()}
+async function saveSet() {
+  const n = $('setName').value.trim() || me.display_name;
+  const res = await sb('shogee_users?username=eq.' + encodeURIComponent(me.username), 'PATCH', { display_name: n, avatar: setAv });
+  if (res.length) { me = res[0]; localStorage.setItem('sg_user', JSON.stringify(me)); $('setStat').textContent = 'Сохранено!'; renderChats(); }
 }
 
-let lastT=0;
-function sendTyping(){
-  if(!rt||!me||Date.now()-lastT<1500)return;lastT=Date.now();
-  rt.send({type:'broadcast',event:'typing',payload:{cid:actChat.id,u:me.username,n:me.display_name}});
-}
-
-function subRT(){
-  if(!db)return;
-  rt=db.channel('sg-v3').on('postgres_changes',{event:'INSERT',schema:'public',table:'shogee_messages'},p=>{
-    const m=p.new;if(m.chat_id===actChat.id){drawMsg(m);addView(m);if(m.sender_username!==me.username)popSnd()}
-    else if(m.chat_id.startsWith('pm_')&&m.chat_id.includes(me.username)){addContact({username:m.sender_username,display_name:m.sender_name,avatar:''});popSnd()}
-  }).on('postgres_changes',{event:'UPDATE',schema:'public',table:'shogee_messages'},p=>{if(p.new.chat_id===actChat.id)drawMsg(p.new)})
-  .on('postgres_changes',{event:'DELETE',schema:'public',table:'shogee_messages'},p=>{const el=$('msg_'+p.old.id);if(el)el.remove()})
-  .on('postgres_changes',{event:'INSERT',schema:'public',table:'shogee_stories'},()=>loadStories())
-  .on('broadcast',{event:'typing'},({payload})=>{
-    if(payload.cid===actChat.id&&payload.u!==me.username){
-      $('actStat').textContent=payload.n+' печатает...';$('actStat').classList.add('typing');
-      clearTimeout(tTimer);tTimer=setTimeout(defStat,2500);
-    }
-  }).subscribe();
-}
-
-getDB();
-try{const sv=localStorage.getItem('sg_user');if(sv){me=JSON.parse(sv);$('authScreen').style.display='none';startApp()}}catch(e){}
+try {
+  const sv = localStorage.getItem('sg_user');
+  if (sv) { me = JSON.parse(sv); $('authScreen').style.display = 'none'; startApp(); }
+} catch (e) {}
 </script>
 </body>
 </html>
