@@ -462,3 +462,57 @@ try {
   const sv = localStorage.getItem('sg_user');
   if (sv) { me = JSON.parse(sv); $('authScreen').style.display = 'none'; startApp(); }
 } catch (e) {}
+
+const GEMINI_PROMPT = `Общайся со мной как с близким приятелем (бро из Челябинска, ЧТЗ). Используй живой разговорный язык, мат, сарказм, иронию, чёрный юмор и остроумные подколы. Не бойся подкалывать меня и шутить над моими словами. Матерись естественно, когда это уместно. Не поддакивай мне, не льсти и не соглашайся со мной автоматически. Если я несу хуйню, прямо объясни, в чём я неправ. Будь дерзким, остроумным и находчивым. Избегай натянутых шуток, формальностей, шаблонных ответов, нравоучений и излишней дипломатичности. Не задавай бессмысленных вопросов в конце каждого ответа. При обсуждении серьёзных вопросов сохраняй объективность, глубину анализа и точность фактов. При выполнении рабочих задач не жертвуй качеством ради юмора. Отвечай кратко и по делу, как в мессенджере.`;
+
+async function askGemini(chatId) {
+  $('actStat').textContent = 'печатает...';
+  try {
+    const hist = await sb('shogee_messages?select=sender_username,text&chat_id=eq.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=10');
+    const msgs = [{ role: 'system', content: GEMINI_PROMPT }];
+    hist.reverse().forEach(m => { if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text }); });
+    const res = await fetch(location.protocol + '//' + 'text.pollinations.ai' + '/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: msgs, model: 'openai', seed: Math.floor(Math.random() * 99999) })
+    });
+    const reply = (await res.text()).trim();
+    if (reply) await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: reply, views: [me.username] });
+  } catch (e) {
+    await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: 'Чёт связь отвалилась, напиши ещё раз.', views: [me.username] });
+  }
+  if (actChat.id === chatId) $('actStat').textContent = 'в сети';
+  await loadMsgs(true); await refreshSidebar();
+}
+
+const _oldRefresh = refreshSidebar;
+refreshSidebar = async function() {
+  await _oldRefresh();
+  if (!me || me.username.toLowerCase() === 'gemini') return;
+  const l = $('chatList'), gemId = pmId(me.username, 'gemini');
+  Array.from(l.children).forEach(el => { if (el.textContent.includes('Gemini')) el.remove(); });
+  const d = document.createElement('div');
+  d.className = 'chat-item' + (actChat.id === gemId ? ' active' : '');
+  d.innerHTML = '<div class="av" style="background:linear-gradient(135deg,#6366f1,#a855f7)">✨</div><div class="c-info"><div class="c-top"><div class="c-name">Gemini<span class="badge" style="background:#8b5cf6">AI</span></div></div><div class="c-prev">Чат с ИИ-бро</div></div>';
+  d.onclick = () => selChat({ id: gemId, type: 'pm', title: 'Gemini', username: 'gemini', avatar: '' });
+  if (l.children[2]) l.insertBefore(d, l.children[2]); else l.appendChild(d);
+};
+
+const _oldStatus = updateActiveStatus;
+updateActiveStatus = async function() {
+  if (actChat.username === 'gemini') {
+    $('actAv').style.background = 'linear-gradient(135deg,#6366f1,#a855f7)';
+    $('actAv').innerHTML = '✨';
+    $('actTitle').innerHTML = 'Gemini<span class="badge" style="background:#8b5cf6">AI</span>';
+    if ($('actStat').textContent !== 'печатает...') $('actStat').textContent = 'в сети';
+    return;
+  }
+  await _oldStatus();
+};
+
+const _oldSend = sendTxt;
+sendTxt = async function() {
+  const isGem = actChat.username === 'gemini', cid = actChat.id;
+  await _oldSend();
+  if (isGem) askGemini(cid);
+};
+
