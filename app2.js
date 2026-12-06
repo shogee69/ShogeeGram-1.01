@@ -40,7 +40,7 @@ async function refreshSidebar() {
 
     for (const m of allMsgs) {
       if (!m.chat_id.startsWith('pm_')) continue;
-      const parts = m.chat_id.slice(3).split('__');
+      const parts = m.chat_id.toLowerCase().slice(3).split('__');
       if (!parts.includes(myLow)) continue;
       const peer = parts[0] === myLow ? parts[1] : parts[0];
       if (!peer || peer === myLow) continue;
@@ -72,7 +72,7 @@ async function refreshSidebar() {
 
     const addRow = (id, type, title, uname, av, prev, isCh, unread) => {
       const d = document.createElement('div');
-      d.className = 'chat-item' + (actChat.id === id ? ' active' : '');
+      d.className = 'chat-item' + (actChat.id.toLowerCase() === id.toLowerCase() ? ' active' : '');
       const avH = isCh ? (av ? '<img src="' + av + '"/>' : '📢') : (av ? '<img src="' + av + '"/>' : (title === 'Избранное' ? '🔖' : (title === 'Gemini' ? '✨' : (title[0] || '?').toUpperCase())));
       const badgeUnr = unread > 0 ? '<span class="unread-dot">' + unread + '</span>' : '';
       const specBg = title === 'Избранное' ? ' style="background:#4fa3f7"' : (title === 'Gemini' ? ' style="background:linear-gradient(135deg,#6366f1,#a855f7)"' : '');
@@ -291,7 +291,7 @@ $('uSearch').oninput = e => {
 };
 async function loadMsgs(scrollBottom) {
   try {
-    const data = await sb('shogee_messages?select=*&chat_id=eq.' + encodeURIComponent(actChat.id) + '&order=created_at.asc&limit=100');
+    const data = await sb('shogee_messages?select=*&chat_id=ilike.' + encodeURIComponent(actChat.id) + '&order=created_at.asc&limit=100');
     const b = $('msgBox');
     if (b.firstChild && !b.firstChild.id) b.innerHTML = '';
     const ids = new Set(data.map(m => 'msg_' + m.id));
@@ -390,7 +390,7 @@ const GEMINI_PROMPT = `Общайся со мной как с близким п�
 async function askGemini(chatId) {
   $('actStat').textContent = 'печатает...';
   try {
-    const hist = await sb('shogee_messages?select=sender_username,text&chat_id=eq.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=10');
+    const hist = await sb('shogee_messages?select=sender_username,text&chat_id=ilike.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=10');
     const msgs = [{ role: 'system', content: GEMINI_PROMPT }];
     hist.reverse().forEach(m => {
       if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text });
@@ -412,12 +412,10 @@ async function askGemini(chatId) {
   } catch (e) {
     await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: 'Сбой: ' + e.message, views: [me.username] });
   }
-  if (actChat.id === chatId) $('actStat').textContent = 'в сети';
+  if (actChat.id.toLowerCase() === chatId.toLowerCase()) $('actStat').textContent = 'в сети';
   await loadMsgs(true);
   await refreshSidebar();
 }
-
-
 
 async function sendTxt() {
   const i = $('msgInp'), t = i.value.trim(); if (!t) return;
