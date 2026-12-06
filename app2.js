@@ -211,7 +211,6 @@ function toggleHeadMenu() {
   }
   if (m.children.length) m.style.display = 'block';
 }
-
 function openChannelSettings() {
   chAvTmp = chInfo.avatar || '';
   $('chTitleInp').value = chInfo.title || 'ShogeeGram';
@@ -289,9 +288,11 @@ $('uSearch').oninput = e => {
     } catch (err) {}
   }, 300);
 };
+
 async function loadMsgs(scrollBottom) {
   try {
-    const data = await sb('shogee_messages?select=*&chat_id=ilike.' + encodeURIComponent(actChat.id) + '&order=created_at.asc&limit=100');
+    const rawData = await sb('shogee_messages?select=*&chat_id=ilike.' + encodeURIComponent(actChat.id) + '&order=created_at.desc&limit=100');
+    const data = rawData.reverse();
     const b = $('msgBox');
     if (b.firstChild && !b.firstChild.id) b.innerHTML = '';
     const ids = new Set(data.map(m => 'msg_' + m.id));
