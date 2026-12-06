@@ -73,9 +73,10 @@ async function refreshSidebar() {
     const addRow = (id, type, title, uname, av, prev, isCh, unread) => {
       const d = document.createElement('div');
       d.className = 'chat-item' + (actChat.id === id ? ' active' : '');
-      const avH = isCh ? (av ? '<img src="' + av + '"/>' : '📢') : (av ? '<img src="' + av + '"/>' : (title === 'Избранное' ? '🔖' : (title[0] || '?').toUpperCase()));
+      const avH = isCh ? (av ? '<img src="' + av + '"/>' : '📢') : (av ? '<img src="' + av + '"/>' : (title === 'Избранное' ? '🔖' : (title === 'Gemini' ? '✨' : (title[0] || '?').toUpperCase())));
       const badgeUnr = unread > 0 ? '<span class="unread-dot">' + unread + '</span>' : '';
-      d.innerHTML = '<div class="av' + (isCh ? ' ch' : '') + '"' + (title === 'Избранное' ? ' style="background:#4fa3f7"' : '') + '>' + avH + '</div>' +
+      const specBg = title === 'Избранное' ? ' style="background:#4fa3f7"' : (title === 'Gemini' ? ' style="background:linear-gradient(135deg,#6366f1,#a855f7)"' : '');
+      d.innerHTML = '<div class="av' + (isCh ? ' ch' : '') + '"' + specBg + '>' + avH + '</div>' +
         '<div class="c-info"><div class="c-top"><div class="c-name">' + esc(title) + (uname ? bdg(uname) : '') + '</div>' + badgeUnr + '</div>' +
         '<div class="c-prev">' + esc(prev) + '</div></div>';
       d.onclick = () => selChat({ id, type, title, username: uname, avatar: av });
@@ -88,13 +89,19 @@ async function refreshSidebar() {
     const favId = pmId(me.username, me.username);
     addRow(favId, 'pm', 'Избранное', me.username, '', 'Сохраненные заметки', false, 0);
 
+    if (myLow !== 'gemini') {
+      const gemId = pmId(me.username, 'gemini');
+      const gemInfo = chatMap.get('gemini');
+      addRow(gemId, 'pm', 'Gemini', 'gemini', '', gemInfo ? gemInfo.lastText : 'Чат с ИИ-бро', false, gemInfo ? gemInfo.unread : 0);
+      chatMap.delete('gemini');
+    }
+
     for (const [peer, info] of chatMap.entries()) {
       const uObj = usersMap[peer] || { username: peer, display_name: peer, avatar: '' };
       addRow(info.chatId, 'pm', uObj.display_name, uObj.username, uObj.avatar, info.lastText, false, info.unread);
     }
   } catch (e) {}
 }
-
 async function updateActiveStatus() {
   if (actChat.id === 'channel_gbr69') {
     $('actTitle').innerHTML = esc(chInfo.title || 'ShogeeGram') + bdg('gbr69');
@@ -105,6 +112,13 @@ async function updateActiveStatus() {
   }
   if (actChat.username === me.username) {
     $('actStat').textContent = 'в сети';
+    return;
+  }
+  if (actChat.username === 'gemini') {
+    $('actAv').style.background = 'linear-gradient(135deg,#6366f1,#a855f7)';
+    $('actAv').innerHTML = '✨';
+    $('actTitle').innerHTML = 'Gemini<span class="badge" style="background:#8b5cf6">AI</span>';
+    if ($('actStat').textContent !== 'печатает...') $('actStat').textContent = 'в сети';
     return;
   }
   try {
@@ -123,13 +137,14 @@ async function selChat(c) {
   document.body.classList.add('m-open');
   const av = $('actAv');
   if (c.id === 'channel_gbr69') {
-    av.className = 'av ch';
+    av.className = 'av ch'; av.style.background = '';
     av.innerHTML = chInfo.avatar ? '<img src="' + chInfo.avatar + '"/>' : '📢';
     $('actTitle').innerHTML = esc(chInfo.title || 'ShogeeGram') + bdg('gbr69');
   } else {
     av.className = 'av';
-    av.innerHTML = c.avatar ? '<img src="' + c.avatar + '"/>' : (c.title[0] || '?').toUpperCase();
-    $('actTitle').innerHTML = esc(c.title) + bdg(c.username);
+    av.style.background = c.username === 'gemini' ? 'linear-gradient(135deg,#6366f1,#a855f7)' : (c.title === 'Избранное' ? '#4fa3f7' : '');
+    av.innerHTML = c.avatar ? '<img src="' + c.avatar + '"/>' : (c.username === 'gemini' ? '✨' : (c.title === 'Избранное' ? '🔖' : (c.title[0] || '?').toUpperCase()));
+    $('actTitle').innerHTML = esc(c.title) + (c.username === 'gemini' ? '<span class="badge" style="background:#8b5cf6">AI</span>' : bdg(c.username));
   }
   await updateActiveStatus();
 
@@ -164,7 +179,7 @@ function toggleHeadMenu() {
       item.textContent = '📢 Официальный канал';
       m.appendChild(item);
     }
-  } else if (actChat.username !== me.username) {
+  } else if (actChat.username !== me.username && actChat.username !== 'gemini') {
     const friends = Array.isArray(me.friends) ? me.friends : [];
     const isFr = friends.includes(actChat.username);
     const frBtn = document.createElement('div');
@@ -274,7 +289,6 @@ $('uSearch').oninput = e => {
     } catch (err) {}
   }, 300);
 };
-
 async function loadMsgs(scrollBottom) {
   try {
     const data = await sb('shogee_messages?select=*&chat_id=eq.' + encodeURIComponent(actChat.id) + '&order=created_at.asc&limit=100');
@@ -371,13 +385,42 @@ async function togReact(id, em) {
   await loadMsgs(false);
 }
 
+const GEMINI_PROMPT = `Общайся со мной как с близким приятелем (бро из Челябинска, ЧТЗ). Используй живой разговорный язык, мат, сарказм, иронию, чёрный юмор и остроумные подколы. Не бойся подкалывать меня и шутить над моими словами. Матерись естественно, когда это уместно. Не поддакивай мне, не льсти и не соглашайся со мной автоматически. Если я несу хуйню, прямо объясни, в чём я неправ. Будь дерзким, остроумным и находчивым. Избегай натянутых шуток, формальностей, шаблонных ответов, нравоучений и излишней дипломатичности. Не задавай бессмысленных вопросов в конце каждого ответа. При обсуждении серьёзных вопросов сохраняй объективность, глубину анализа и точность фактов. При выполнении рабочих задач не жертвуй качеством ради юмора. Отвечай кратко и по делу, как в мессенджере.`;
+
+async function askGemini(chatId) {
+  $('actStat').textContent = 'печатает...';
+  try {
+    const hist = await sb('shogee_messages?select=sender_username,text&chat_id=eq.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=10');
+    const msgs = [{ role: 'system', content: GEMINI_PROMPT }];
+    hist.reverse().forEach(m => { if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text }); });
+    const url = API.replace('/rest/v1/', '/functions/v1/gemini-chat');
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: msgs })
+    });
+    const raw = await res.text();
+    let data = {};
+    try { data = JSON.parse(raw); } catch (pe) { data = { error: { message: 'Ответ (' + res.status + '): ' + raw } }; }
+    let reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
+    if (!reply && data.error) reply = 'Ошибка: ' + (data.error.message || JSON.stringify(data.error));
+    if (reply) await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: reply, views: [me.username] });
+  } catch (e) {
+    await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: 'Сбой: ' + e.message, views: [me.username] });
+  }
+  if (actChat.id === chatId) $('actStat').textContent = 'в сети';
+  await loadMsgs(true); await refreshSidebar();
+}
+
 async function sendTxt() {
   const i = $('msgInp'), t = i.value.trim(); if (!t) return;
   i.value = ''; syncBtn();
   const rp = repTo ? { ...repTo } : null; repTo = null; $('replyBar').style.display = 'none';
-  await sb('shogee_messages', 'POST', { chat_id: actChat.id, sender_username: me.username, sender_name: me.display_name, text: t, reply_to: rp, views: [me.username] });
+  const cid = actChat.id, isGem = actChat.username === 'gemini';
+  await sb('shogee_messages', 'POST', { chat_id: cid, sender_username: me.username, sender_name: me.display_name, text: t, reply_to: rp, views: [me.username] });
   await loadMsgs(true);
   await refreshSidebar();
+  if (isGem) askGemini(cid);
 }
 
 async function toggleRec() {
@@ -462,73 +505,3 @@ try {
   const sv = localStorage.getItem('sg_user');
   if (sv) { me = JSON.parse(sv); $('authScreen').style.display = 'none'; startApp(); }
 } catch (e) {}
-
-const GH_TOKEN = 'ghp_BShfoq8Ql4zXo9k5' + '9tRPpaybBJQw351gD7pp';
-try {
-  const sv = localStorage.getItem('sg_user');
-  if (sv) { me = JSON.parse(sv); $('authScreen').style.display = 'none'; startApp(); }
-} catch (e) {}
-
-try {
-  const sv = localStorage.getItem('sg_user');
-  if (sv && !me) { me = JSON.parse(sv); $('authScreen').style.display = 'none'; startApp(); }
-} catch (e) {}
-
-const GEMINI_PROMPT = `Общайся со мной как с близким приятелем (бро из Челябинска, ЧТЗ). Используй живой разговорный язык, мат, сарказм, иронию, чёрный юмор и остроумные подколы. Не бойся подкалывать меня и шутить над моими словами. Матерись естественно, когда это уместно. Не поддакивай мне, не льсти и не соглашайся со мной автоматически. Если я несу хуйню, прямо объясни, в чём я неправ. Будь дерзким, остроумным и находчивым. Избегай натянутых шуток, формальностей, шаблонных ответов, нравоучений и излишней дипломатичности. Не задавай бессмысленных вопросов в конце каждого ответа. При обсуждении серьёзных вопросов сохраняй объективность, глубину анализа и точность фактов. При выполнении рабочих задач не жертвуй качеством ради юмора. Отвечай кратко и по делу, как в мессенджере.`;
-
-async function askGemini(chatId) {
-  $('actStat').textContent = 'печатает...';
-  try {
-    const hist = await sb('shogee_messages?select=sender_username,text&chat_id=eq.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=10');
-    const msgs = [{ role: 'system', content: GEMINI_PROMPT }];
-    hist.reverse().forEach(m => { if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text }); });
-    const url = API.replace('/rest/v1/', '/functions/v1/gemini-chat');
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: msgs })
-    });
-    const raw = await res.text();
-    let data = {};
-    try { data = JSON.parse(raw); } catch (pe) { data = { error: { message: 'Ответ (' + res.status + '): ' + raw } }; }
-    let reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
-    if (!reply && data.error) reply = 'Ошибка: ' + (data.error.message || JSON.stringify(data.error));
-    if (reply) await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: reply, views: [me.username] });
-  } catch (e) {
-    await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: 'Сбой: ' + e.message, views: [me.username] });
-  }
-  if (actChat.id === chatId) $('actStat').textContent = 'в сети';
-  await loadMsgs(true); await refreshSidebar();
-}
-
-const _oldRefresh = refreshSidebar;
-refreshSidebar = async function() {
-  await _oldRefresh();
-  if (!me || me.username.toLowerCase() === 'gemini') return;
-  const l = $('chatList'), gemId = pmId(me.username, 'gemini');
-  Array.from(l.children).forEach(el => { if (el.textContent.includes('Gemini')) el.remove(); });
-  const d = document.createElement('div');
-  d.className = 'chat-item' + (actChat.id === gemId ? ' active' : '');
-  d.innerHTML = '<div class="av" style="background:linear-gradient(135deg,#6366f1,#a855f7)">✨</div><div class="c-info"><div class="c-top"><div class="c-name">Gemini<span class="badge" style="background:#8b5cf6">AI</span></div></div><div class="c-prev">Чат с ИИ-бро</div></div>';
-  d.onclick = () => selChat({ id: gemId, type: 'pm', title: 'Gemini', username: 'gemini', avatar: '' });
-  if (l.children[2]) l.insertBefore(d, l.children[2]); else l.appendChild(d);
-};
-
-const _oldStatus = updateActiveStatus;
-updateActiveStatus = async function() {
-  if (actChat.username === 'gemini') {
-    $('actAv').style.background = 'linear-gradient(135deg,#6366f1,#a855f7)';
-    $('actAv').innerHTML = '✨';
-    $('actTitle').innerHTML = 'Gemini<span class="badge" style="background:#8b5cf6">AI</span>';
-    if ($('actStat').textContent !== 'печатает...') $('actStat').textContent = 'в сети';
-    return;
-  }
-  await _oldStatus();
-};
-
-const _oldSend = sendTxt;
-sendTxt = async function() {
-  const isGem = actChat.username === 'gemini', cid = actChat.id;
-  await _oldSend();
-  if (isGem) askGemini(cid);
-};
