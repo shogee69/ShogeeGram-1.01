@@ -396,7 +396,7 @@ async function askGemini(chatId) {
     const url = API.replace('/rest/v1/', '/functions/v1/gemini-chat');
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify({ messages: msgs })
     });
     const raw = await res.text();
