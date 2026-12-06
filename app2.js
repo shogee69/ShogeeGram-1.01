@@ -393,18 +393,19 @@ async function askGemini(chatId) {
     const hist = await sb('shogee_messages?select=sender_username,text&chat_id=eq.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=10');
     const msgs = [{ role: 'system', content: GEMINI_PROMPT }];
     hist.reverse().forEach(m => { if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text }); });
-    const url = API.replace('/rest/v1/', '/functions/v1/gemini-chat');
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: HDR,
-      body: JSON.stringify({ messages: msgs })
-    });
-    const raw = await res.text();
-    let data = {};
-    try { data = JSON.parse(raw); } catch (pe) { data = { error: { message: 'Ответ (' + res.status + '): ' + raw } }; }
-    let reply = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || '').trim();
-    if (!reply && data.error) reply = 'Ошибка: ' + (data.error.message || JSON.stringify(data.error));
-    if (reply) await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: reply, views: [me.username] });
+    let reply = '';
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const res = await fetch(location.protocol + '//' + 'text.pollinations.ai' + '/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: msgs, model: 'openai', seed: Math.floor(Math.random() * 999999) })
+      });
+      const txt = (await res.text()).trim();
+      if (txt && !txt.includes('Free limit reached')) { reply = txt; break; }
+      await new Promise(r => setTimeout(r, 15000));
+    }
+    if (!reply) reply = 'Бро, чуть помедленнее строчи, сервак не успевает остывать.';
+    await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: reply, views: [me.username] });
   } catch (e) {
     await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: 'Сбой: ' + e.message, views: [me.username] });
   }
