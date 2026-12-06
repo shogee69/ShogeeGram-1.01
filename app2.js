@@ -396,7 +396,7 @@ async function askGemini(chatId) {
     const url = API.replace('/rest/v1/', '/functions/v1/gemini-chat');
     const res = await fetch(url, {
       method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
+      headers: HDR,
       body: JSON.stringify({ messages: msgs })
     });
     const raw = await res.text();
@@ -411,6 +411,7 @@ async function askGemini(chatId) {
   if (actChat.id === chatId) $('actStat').textContent = 'в сети';
   await loadMsgs(true); await refreshSidebar();
 }
+
 
 async function sendTxt() {
   const i = $('msgInp'), t = i.value.trim(); if (!t) return;
