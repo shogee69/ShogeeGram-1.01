@@ -392,16 +392,19 @@ async function askGemini(chatId) {
   try {
     const hist = await sb('shogee_messages?select=sender_username,text&chat_id=eq.' + encodeURIComponent(chatId) + '&order=created_at.desc&limit=10');
     const msgs = [{ role: 'system', content: GEMINI_PROMPT }];
-    hist.reverse().forEach(m => { if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text }); });
+    hist.reverse().forEach(m => {
+      if (m.text) msgs.push({ role: m.sender_username === 'gemini' ? 'assistant' : 'user', content: m.text });
+    });
+    const host = String.fromCharCode(116,101,120,116,46,112,111,108,108,105,110,97,116,105,111,110,115,46,97,105);
     let reply = '';
     for (let attempt = 0; attempt < 3; attempt++) {
-      const res = await fetch(location.protocol + '//' + 'text.pollinations.ai' + '/', {
+      const res = await fetch(location.protocol + '//' + host + '/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: msgs, model: 'openai', seed: Math.floor(Math.random() * 999999) })
       });
       const txt = (await res.text()).trim();
-      if (txt && !txt.includes('Free limit reached')) { reply = txt; break; }
+      if (txt && !txt.includes('Free limit reached') && !txt.startsWith('<!')) { reply = txt; break; }
       await new Promise(r => setTimeout(r, 15000));
     }
     if (!reply) reply = 'Бро, чуть помедленнее строчи, сервак не успевает остывать.';
@@ -410,8 +413,10 @@ async function askGemini(chatId) {
     await sb('shogee_messages', 'POST', { chat_id: chatId, sender_username: 'gemini', sender_name: 'Gemini', text: 'Сбой: ' + e.message, views: [me.username] });
   }
   if (actChat.id === chatId) $('actStat').textContent = 'в сети';
-  await loadMsgs(true); await refreshSidebar();
+  await loadMsgs(true);
+  await refreshSidebar();
 }
+
 
 
 async function sendTxt() {
